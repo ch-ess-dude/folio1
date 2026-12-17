@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { PenLine } from 'lucide-react'
+import { PenLine, Play } from 'lucide-react'
+import { useStartSession } from '@/components/session/useStartSession'
 import { Button } from '@/components/ui/button'
 import { AlertsPanel } from '@/components/AlertsPanel'
 import { HistoryList } from '@/components/history/HistoryList'
@@ -8,18 +9,17 @@ import { LogSessionDialog } from '@/components/log/LogSessionDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { PrepMissing } from '@/components/PrepMissing'
 import { WeekSummary } from '@/components/WeekSummary'
-import { minutesThisWeek } from '@/lib/stats'
 import { useFolio } from '@/state/useFolio'
 import type { Entry } from '@/types'
 
 /**
  * "/app/p/:prepId": one prep's dashboard: alerts, this week, and history.
  * "Log past session" and the history's edit buttons share one dialog.
- * Phase 5 fills in the charts, weakest subject and alerts.
  */
 export function PrepDashboard() {
   const { prepId } = useParams()
   const { data } = useFolio()
+  const startSession = useStartSession()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Entry>()
   const [highlightId, setHighlightId] = useState<string>()
@@ -41,13 +41,18 @@ export function PrepDashboard() {
       <PageHeader
         title={prep.name}
         actions={
-          <Button variant="outline" onClick={openLog}>
-            <PenLine aria-hidden="true" /> Log past session
-          </Button>
+          <>
+            <Button onClick={() => startSession({ prepId: prep.id })}>
+              <Play aria-hidden="true" className="fill-current" /> Start session
+            </Button>
+            <Button variant="outline" onClick={openLog}>
+              <PenLine aria-hidden="true" /> Log past session
+            </Button>
+          </>
         }
       />
-      <AlertsPanel />
-      <WeekSummary minutes={minutesThisWeek(data.entries, prep.id)} dailyGoalHours={prep.dailyGoalHours} />
+      <AlertsPanel prepId={prep.id} />
+      <WeekSummary prep={prep} />
       <HistoryList scopePrepId={prep.id} highlightId={highlightId} onEdit={openEdit} onLog={openLog} />
 
       <LogSessionDialog

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link, Navigate, Outlet } from 'react-router'
-import { Menu } from 'lucide-react'
+import { Menu, Play } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { StartSessionProvider } from '@/components/session/StartSessionProvider'
+import { useStartSession } from '@/components/session/useStartSession'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Sidebar } from '@/components/Sidebar'
 import { useFolio } from '@/state/useFolio'
@@ -20,6 +23,7 @@ export function AppLayout() {
   if (session) return <Navigate to="/focus" replace />
 
   return (
+    <StartSessionProvider>
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
       <aside className="sticky top-0 hidden h-dvh border-r border-border lg:block">
         <Sidebar />
@@ -49,10 +53,26 @@ export function AppLayout() {
           </Sheet>
         </div>
 
-        <main className="mx-auto w-full max-w-[960px] px-5 pb-24 sm:px-8">
+        <main className="mx-auto w-full max-w-[960px] px-5 pb-28 sm:px-8">
           <Outlet />
         </main>
       </div>
+      <MobileStartBar />
+    </div>
+    </StartSessionProvider>
+  )
+}
+
+/** Mobile only: a sticky "Start session" button at the bottom of the screen. */
+function MobileStartBar() {
+  const { data } = useFolio()
+  const startSession = useStartSession()
+  if (data.preps.length === 0) return null
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+      <Button size="lg" className="w-full" onClick={() => startSession()}>
+        <Play aria-hidden="true" className="fill-current" /> Start session
+      </Button>
     </div>
   )
 }

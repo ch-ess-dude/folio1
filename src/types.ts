@@ -55,6 +55,7 @@ export interface ActiveSession {
   pausedMs: number // total paused time so far
   targetMinutes: number | null // null = open-ended
   returnTo: string // route to go back to after wrap-up
+  endedAt?: number | null // set when "End session" is pressed: the clock stops, wrap-up shows
 }
 
 /** Everything saved under one localStorage key. */

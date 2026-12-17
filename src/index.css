@@ -116,3 +116,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .row-flash { animation: row-flash 1.4s var(--ease-out-expo); }
 }
+
+/* "Goal met": one gentle pulse (SPEC 7.3) */
+@keyframes goal-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}

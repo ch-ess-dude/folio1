@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LoadSampleButton } from '@/components/LoadSampleButton'
 import { StorageInfo } from '@/components/StorageInfo'
 import { cn } from '@/lib/utils'
 import { minutesThisWeek, toHours } from '@/lib/stats'
@@ -105,9 +106,17 @@ export function Landing() {
         </form>
 
         <div className="mt-12 flex flex-col items-center gap-3 motion-safe:animate-in motion-safe:fade-in motion-safe:delay-300 motion-safe:fill-mode-backwards motion-safe:duration-500">
-          <Button asChild size="lg" variant={hasPreps ? 'default' : 'outline'}>
-            <Link to={hasPreps ? '/app' : '/app/new'}>{hasPreps ? 'Continue' : 'Start tracking'}</Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <Button asChild size="lg" variant={hasPreps ? 'default' : 'outline'}>
+              <Link to={hasPreps ? '/app' : '/app/new'}>{hasPreps ? 'Continue' : 'Start tracking'}</Link>
+            </Button>
+            {!hasPreps && (
+              <>
+                <span className="text-sm text-muted-foreground">or</span>
+                <LoadSampleButton label="Try with sample data" />
+              </>
+            )}
+          </div>
           {hasPreps && (
             <p className="text-sm text-muted-foreground">
               <span className="font-mono tabular-nums">{data.preps.length}</span>{' '}

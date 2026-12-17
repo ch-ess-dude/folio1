@@ -8,6 +8,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="dark"
       position="bottom-center"
+      mobileOffset={{ bottom: 88 }} // above the sticky "Start session" button
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

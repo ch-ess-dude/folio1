@@ -1,10 +1,13 @@
 import { Link, NavLink, useParams } from 'react-router'
-import { Plus } from 'lucide-react'
+import { Play, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useStartSession } from './session/useStartSession'
 import { cn } from '@/lib/utils'
 import { minutesThisWeek, toHours } from '@/lib/stats'
 import { useFolio } from '@/state/useFolio'
 import { StorageInfo } from './StorageInfo'
 import { ClearAllDialog } from './ClearAllDialog'
+import { LoadSampleButton } from './LoadSampleButton'
 
 /**
  * The app's navigation: Overview, one entry per prep, "+ New prep", and the
@@ -15,6 +18,7 @@ import { ClearAllDialog } from './ClearAllDialog'
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { data } = useFolio()
   const { prepId } = useParams()
+  const startSession = useStartSession()
 
   // A nav link: a small amber dot marks where you are (no coloured side stripes).
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -101,12 +105,28 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </NavLink>
       </nav>
 
+      {data.preps.length > 0 && (
+        <Button
+          className="mx-3 mt-6"
+          onClick={() => {
+            onNavigate?.() // close the mobile menu first
+            startSession(prepId ? { prepId } : {})
+          }}
+        >
+          <Play aria-hidden="true" className="fill-current" /> Start session
+        </Button>
+      )}
+
       <div className="mt-6 border-t border-border px-3 pt-4 text-xs text-muted-foreground">
         <p className="flex items-center gap-1">
           <span>Educational demo · Your data is stored only in this browser.</span>
           <StorageInfo />
         </p>
-        {data.preps.length > 0 && <ClearAllDialog />}
+        {data.preps.length > 0 ? (
+          <ClearAllDialog />
+        ) : (
+          <LoadSampleButton className="-ml-4 h-11 px-4 text-xs" onDone={onNavigate} />
+        )}
       </div>
     </div>
   )

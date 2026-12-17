@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Play, Trash2 } from 'lucide-react'
+import { useStartSession } from '@/components/session/useStartSession'
 import { toast } from 'sonner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ConfidencePicker } from '@/components/ConfidencePicker'
@@ -20,6 +21,7 @@ import type { Chapter } from '@/types'
  */
 export function ChapterRow({ chapter }: { chapter: Chapter }) {
   const { data, updateChapter, deleteChapter, restoreChapter } = useFolio()
+  const startSession = useStartSession()
   const [rating, setRating] = useState(false)
   const s = chapterSummary(chapter, data.entries)
   const studied = s.sessions > 0
@@ -34,7 +36,7 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
   }
 
   return (
-    <li className="grid grid-cols-[auto_1fr_2.75rem] items-center gap-x-4 py-1.5 sm:grid-cols-[1fr_9rem_9rem_2.75rem]">
+    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 py-1.5 sm:grid-cols-[1fr_9rem_9rem_5.5rem]">
       <div className="col-span-3 min-w-0 sm:col-span-1">
         <InlineEditName
           value={chapter.name}
@@ -89,8 +91,16 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
         )}
       </p>
 
-      <div>
-        {!studied && (
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => startSession({ prepId: chapter.prepId, subjectId: chapter.subjectId, chapterId: chapter.id })}
+          aria-label={`Start a session on ${chapter.name}`}
+          className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Play className="size-4" aria-hidden="true" />
+        </button>
+        {!studied ? (
           <button
             type="button"
             onClick={handleDelete}
@@ -99,6 +109,8 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
+        ) : (
+          <span className="size-11" aria-hidden="true" />
         )}
       </div>
     </li>

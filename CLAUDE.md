@@ -33,13 +33,20 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
     before 5:30 AM). "This week" = `lastNDays(7)` including today. Functions take an optional `now` for tests.
   - `validate.ts`: `validateEntry`, `validatePrep`, `validateName` (subjects and chapters).
   - `storage.ts`: localStorage keys `folio.v2.data` and `folio.v2.session`, wrapped in try/catch.
-  - `history.ts`: sort newest first, filters, group by day. `stats.ts`: totals, chapter summaries.
+  - `history.ts`: sort newest first, filters, group by day.
+  - `stats.ts`: totals, chapter summaries, `weekStats`, `weakestSubject` (the F5 formula), chart data.
+  - `alerts.ts`: `getAlerts(data, prepId | null, now)`, rules A0–A8, top 3 by priority.
+  - `sample.ts`: `buildSampleData(now)`, two fictional preps; tests check it triggers the alerts.
   - `confidence.ts`: labels 1 Lost · 2 Shaky · 3 Okay · 4 Solid · 5 Could teach it.
   - Files in `lib/` import each other with **relative paths ending in `.ts`** (e.g. `./dates.ts`), so
     the tests can run in plain Node. App code elsewhere uses the `@/` alias.
 - `src/state/`: `store.ts` holds pure actions `(data, input) → newData`. `FolioProvider.tsx` holds state
   and saves to localStorage. `useFolio.ts` is the context hook; `getData()` returns the very latest data.
-- `src/pages/`: Landing, Overview, NewPrep (wizard), PrepDashboard, PrepChapters, Focus (stub), NotFound.
+- `src/pages/`: Landing, Overview, NewPrep (wizard), PrepDashboard, PrepChapters, Focus, NotFound.
+- `src/lib/timer.ts`: the timer never counts ticks. It stores `startedAt`, `pausedAt`, `pausedMs` and `endedAt`
+  and works out the elapsed time from the clock (`elapsedMs`), so it survives refreshes and sleep.
+- `src/components/session/`: the start-session dialog (open it with `useStartSession()(pick)` from
+  anywhere inside AppLayout), TimerRing (SVG) and WrapUp (the form after "End session").
 - `src/layouts/AppLayout.tsx`: sidebar + page; redirects to `/focus` while a session is running.
 - `src/components/`: `wizard/`, `chapters/`, `log/` (log/edit dialog), `history/`, shared pieces
   (ConfidencePicker, ConfidencePips, InlineEditName, AddItemInput, PageHeader, StorageInfo…).
@@ -63,16 +70,16 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
 | 2 Spec v2, routing, landing page, sidebar, data layer, date tests | ✅ done |
 | 3 F8 onboarding wizard (subjects → chapters → confidence) + Chapters page | ✅ done |
 | 4 F1 log past session, F2 history, F3 edit/delete with undo, F4 filters | ✅ done (20 tests pass) |
-| **5 F5 dashboard (stats, weakest subject, goal editing, 2 charts), F6 alerts, sample data** | **next** |
-| 6 F7 start-session dialog, focus timer, wrap-up, focus lock | to do |
-| 7 Overview (overall dashboard across preps) | to do |
-| 8 Polish, README, video, submit | to do |
+| 5 F5 dashboard (stats, weakest subject, goal editing, 2 charts), F6 alerts, sample data | ✅ done (37 tests pass) |
+| 6 F7 start-session dialog, focus timer, wrap-up, focus lock | ✅ done |
+| 7 Overview (overall dashboard across preps) | ✅ done (38 tests pass) |
+| **8 Deploy, polish, README, video, submit** | **next** |
 
-### Notes for Phase 5
-- `WeekSummary.tsx` and `AlertsPanel.tsx` are placeholders, ready to be filled in.
-  `PrepDashboard.tsx` already wires up history and the log dialog.
-- Put the weakest-subject formula and the alert rules in `lib/stats.ts` and `lib/alerts.ts` as pure
-  functions with tests (SPEC F5, F6). Alerts must visibly change when you add or delete an entry or change the goal.
-- `lib/sample.ts`: two fictional preps over the last 14 days (SPEC F5 "Sample data"). Add "Load sample
-  data" to the landing page (when there's no data), the Overview empty state and the sidebar.
-- After Phase 5, F1–F6 are complete: deploy and run the SPEC Part 9 checklist in a private window.
+### Notes for Phase 8
+- Deploy to Vercel first (`vercel.json` already rewrites every path to `index.html`), then run the
+  SPEC Part 9 checklist in a private window, on a phone too.
+- README from the SPEC Part 11 template: include the weakest-subject formula (`lib/stats.ts`),
+  "this week = last 7 days including today", the alert rules, and name every AI tool and library.
+- The build warns that the JS bundle is over 500 kB (mostly Recharts). Harmless; lazy-loading the
+  charts is optional polish.
+- `components/ProgressRail.tsx` is shared by the prep dashboard and the Overview.
