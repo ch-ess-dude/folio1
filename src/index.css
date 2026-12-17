@@ -1,6 +1,41 @@
 @import "tailwindcss";
 @import "tw-animate-css";      /* enter/exit animation classes (added by shadcn init) */
-@import "shadcn/tailwind.css"; /* small helpers the shadcn components rely on */
+
+/*
+ * Short variants the shadcn components use, e.g. `data-open:animate-in` means
+ * "animate in when Radix marks this element as open". Copied from the shadcn
+ * package's tailwind.css (only the five this app uses), so the whole shadcn
+ * command-line tool doesn't have to be installed as a dependency.
+ */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
 
 /*
  * Folio design tokens (SPEC Part 6).
