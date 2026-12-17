@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { AlertsPanel } from '@/components/AlertsPanel'
 import { HistoryList } from '@/components/history/HistoryList'
 import { LogSessionDialog } from '@/components/log/LogSessionDialog'
+import { ExamCountdown } from '@/components/ExamCountdown'
 import { PageHeader } from '@/components/PageHeader'
 import { PrepMissing } from '@/components/PrepMissing'
 import { WeekSummary } from '@/components/WeekSummary'
@@ -40,6 +41,7 @@ export function PrepDashboard() {
     <>
       <PageHeader
         title={prep.name}
+        meta={<ExamCountdown prep={prep} />}
         actions={
           <>
             <Button onClick={() => startSession({ prepId: prep.id })}>

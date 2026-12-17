@@ -37,6 +37,8 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
   - `stats.ts`: totals, chapter summaries, `weekStats`, `weakestSubject` (the F5 formula), chart data.
   - `alerts.ts`: `getAlerts(data, prepId | null, now)`, rules A0–A8, top 3 by priority.
   - `sample.ts`: `buildSampleData(now)`, two fictional preps; tests check it triggers the alerts.
+  - `countdown.ts` (exam date: days left, label, validation) and `streak.ts` (days in a row with a
+    session, any prep): the optional extras. A9 in `alerts.ts` is the exam alert (≤ 30 days).
   - `confidence.ts`: labels 1 Lost · 2 Shaky · 3 Okay · 4 Solid · 5 Could teach it.
   - Files in `lib/` import each other with **relative paths ending in `.ts`** (e.g. `./dates.ts`), so
     the tests can run in plain Node. App code elsewhere uses the `@/` alias.
@@ -73,6 +75,7 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
 | 5 F5 dashboard (stats, weakest subject, goal editing, 2 charts), F6 alerts, sample data | ✅ done (37 tests pass) |
 | 6 F7 start-session dialog, focus timer, wrap-up, focus lock | ✅ done |
 | 7 Overview (overall dashboard across preps) | ✅ done (38 tests pass) |
+| Extras: exam countdown (+ alert A9) and revision streak | ✅ done (45 tests pass) |
 | **8 Deploy, polish, README, video, submit** | **next** |
 
 ### Notes for Phase 8
@@ -83,3 +86,4 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
 - The build warns that the JS bundle is over 500 kB (mostly Recharts). Harmless; lazy-loading the
   charts is optional polish.
 - `components/ProgressRail.tsx` is shared by the prep dashboard and the Overview.
+- README: list the optional extras (focus timer, exam countdown, revision streak) under B.10.

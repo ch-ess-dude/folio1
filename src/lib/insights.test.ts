@@ -161,6 +161,11 @@ test('sample data: valid entries, Chemistry weakest, Board prep meets its goal',
   const jeeRules = getAlerts({ ...sample, entries: sample.entries }, jee.id, NOW).map((a) => a.rule)
   assert.ok(jeeRules.includes('A1'))
   assert.equal(weekStats(sample, board.id, NOW).percent, 100)
+  // the optional exam countdown: Board prep's exam is 12 days away
+  const boardAlerts = getAlerts(sample, board.id, NOW)
+  assert.equal(boardAlerts[0].rule, 'A9')
+  assert.equal(boardAlerts[0].text, '12 days to the exam. No chapter is rated below Okay: keep revising.')
+  assert.ok(!getAlerts(sample, jee.id, NOW).some((a) => a.rule === 'A9')) // 40 days: too far for an alert
   assert.ok(getAlerts(sample, board.id, NOW).some((a) => a.rule === 'A6'))
 })
 
@@ -183,4 +188,17 @@ test('overview: totals add up across preps; a shared day counts once', () => {
   assert.equal(o.preps[1].colour, 'var(--chart-2)')
   // the stacked chart's data splits each day by prep
   assert.deepEqual(dailyMinutes(d.entries, null, NOW)[6].byPrep, { p: 60, q: 120 })
+})
+
+test('A9 exam alert: names the weakest chapter, warns at 14 days or fewer', () => {
+  const d = tiny(1)
+  d.entries = [entry('kin', '2026-12-17', 60, 2), entry('mole', '2026-12-16', 60, 1)]
+  d.preps[0].examDate = '2026-12-27' // 10 days
+  const a9 = getAlerts(d, 'p', NOW).find((a) => a.rule === 'A9')!
+  assert.equal(a9.text, '10 days to the exam. 2 chapters are still rated 1–2; start with Mole concept.')
+  assert.equal(a9.tone, 'warn')
+  d.preps[0].examDate = '2027-01-10' // 24 days: a quieter note
+  assert.equal(getAlerts(d, 'p', NOW).find((a) => a.rule === 'A9')!.tone, 'info')
+  d.preps[0].examDate = '2027-02-20' // too far away
+  assert.ok(!getAlerts(d, 'p', NOW).some((a) => a.rule === 'A9'))
 })

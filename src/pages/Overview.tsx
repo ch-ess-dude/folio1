@@ -10,6 +10,7 @@ import { LogSessionDialog } from '@/components/log/LogSessionDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { ProgressRail } from '@/components/ProgressRail'
 import { dailyMinutes, overallStats, toHours } from '@/lib/stats'
+import { getStreak } from '@/lib/streak'
 import { useFolio } from '@/state/useFolio'
 import type { Entry } from '@/types'
 
@@ -44,6 +45,7 @@ export function Overview() {
   }
 
   const o = overallStats(data)
+  const streak = getStreak(data.entries)
   const n = data.preps.length
 
   function openLog() {
@@ -90,6 +92,15 @@ export function Overview() {
           <div>
             <dt className="text-xs text-muted-foreground">Active days</dt>
             <dd className="mt-0.5 font-mono text-base tabular-nums">{o.activeDays}/7</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Streak</dt>
+            <dd className="mt-0.5 font-mono text-base tabular-nums">
+              {streak.current} {streak.current === 1 ? 'day' : 'days'}
+              {streak.longest > streak.current && (
+                <span className="ml-2 font-sans text-xs text-muted-foreground">best {streak.longest}</span>
+              )}
+            </dd>
           </div>
         </dl>
 

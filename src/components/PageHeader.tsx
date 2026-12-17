@@ -9,11 +9,14 @@ export function PageHeader({
   title,
   eyebrow,
   actions,
+  meta,
   showWeek = true,
 }: {
   title: string
   eyebrow?: string
   actions?: ReactNode
+  /** extra line under the title, e.g. the exam countdown */
+  meta?: ReactNode
   showWeek?: boolean
 }) {
   return (
@@ -33,6 +36,7 @@ export function PageHeader({
             </time>
           </p>
         )}
+        {meta && <div className="mt-1">{meta}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>

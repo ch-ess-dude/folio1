@@ -7,7 +7,8 @@
  *   (A2), Electrochemistry and Rotational motion were rated 2 recently (A3),
  *   Thermodynamics was rated Shaky and never studied (A8), and Mathematics
  *   takes most of the week (A7). Chemistry comes out as the weakest subject.
- * - Board prep: exactly meets its weekly goal (A6).
+ * - Board prep: exactly meets its weekly goal (A6), and its exam is 12 days
+ *   away (A9, the optional exam countdown).
  */
 import type { Chapter, Confidence, Entry, FolioData, Prep, Subject } from '../types.ts'
 import { addDays, todayLocal } from './dates.ts'
@@ -18,6 +19,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 interface PrepPlan {
   name: string
   dailyGoalHours: number
+  examInDays: number
   subjects: Record<string, [chapter: string, startConfidence: Confidence | null][]>
   /** [days ago, subject, chapter, minutes, confidence, note] */
   sessions: [number, string, string, number, Confidence, string][]
@@ -27,6 +29,7 @@ const PLANS: PrepPlan[] = [
   {
     name: 'JEE prep',
     dailyGoalHours: 3,
+    examInDays: 40, // shows a countdown, no alert yet
     subjects: {
       Physics: [['Kinematics', 3], ['Laws of motion', 3], ['Rotational motion', 2], ['Electrostatics', null]],
       Chemistry: [['Mole concept', 3], ['Chemical bonding', 3], ['Electrochemistry', 2], ['Thermodynamics', 2]],
@@ -63,6 +66,7 @@ const PLANS: PrepPlan[] = [
   {
     name: 'Board prep',
     dailyGoalHours: 1.5,
+    examInDays: 12, // close: countdown turns red and the exam alert (A9) shows
     subjects: {
       English: [['Prose', 3], ['Poetry', 2], ['Grammar and writing', 4]],
       'Computer Science': [['Python basics', 4], ['SQL', 3], ['Data structures', 3]],
@@ -88,7 +92,13 @@ export function buildSampleData(now: Date = new Date()): FolioData {
 
   for (const plan of PLANS) {
     const created = t - 15 * DAY_MS + tick++ // the preps were set up 15 days ago
-    const prep: Prep = { id: makeId('p'), name: plan.name, dailyGoalHours: plan.dailyGoalHours, createdAt: created }
+    const prep: Prep = {
+      id: makeId('p'),
+      name: plan.name,
+      dailyGoalHours: plan.dailyGoalHours,
+      examDate: addDays(today, plan.examInDays),
+      createdAt: created,
+    }
     data.preps.push(prep)
 
     const chapterIds = new Map<string, Chapter>()

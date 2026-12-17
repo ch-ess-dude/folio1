@@ -3,15 +3,17 @@
  * the data and "now" and returns zero or more messages. getAlerts() runs
  * them all, sorts by priority and keeps the top 3.
  *
- * Priority: A0 > A1 > A2 > A3 > A8 > A4 > A7 > A6 > A5
+ * Priority: A0 > A1 > A9 > A2 > A3 > A8 > A4 > A7 > A6 > A5
+ * (A9, the exam countdown, is an optional extra added after the core rules.)
  */
 import type { FolioData, Prep } from '../types.ts'
 import { CONFIDENCE_LABELS } from './confidence.ts'
 import { daysBetween, formatAgo, isInThisWeek, toDateStr, todayLocal } from './dates.ts'
-import { latestEntry, toHours, weakestSubject } from './stats.ts'
+import { currentConfidence, latestEntry, toHours, weakestSubject } from './stats.ts'
+import { daysUntil } from './countdown.ts'
 
 export type AlertTone = 'warn' | 'info' | 'good'
-export type RuleId = 'A0' | 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6' | 'A7' | 'A8'
+export type RuleId = 'A0' | 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6' | 'A7' | 'A8' | 'A9'
 
 export interface Alert {
   id: string // unique, used as the React key
@@ -21,7 +23,7 @@ export interface Alert {
   prepId: string | null
 }
 
-const PRIORITY: RuleId[] = ['A0', 'A1', 'A2', 'A3', 'A8', 'A4', 'A7', 'A6', 'A5']
+const PRIORITY: RuleId[] = ['A0', 'A1', 'A9', 'A2', 'A3', 'A8', 'A4', 'A7', 'A6', 'A5']
 export const MAX_ALERTS = 3
 
 /** Hours studied this week and the "pace": how many hours you should have by now. */
@@ -165,13 +167,33 @@ function goalAndPace(data: FolioData, prep: Prep, now: Date, hasNeglected: boole
   return []
 }
 
+/** A9: the exam is 30 days away or less. Points at the chapters still rated 1–2. Date-based. */
+function examSoon(data: FolioData, prep: Prep, now: Date): Alert[] {
+  if (!prep.examDate) return []
+  const days = daysUntil(prep.examDate, now)
+  if (days < 0 || days > 30) return []
+  const weak = data.chapters
+    .filter((c) => c.prepId === prep.id)
+    .map((c) => ({ c, conf: currentConfidence(c, data.entries) }))
+    .filter((x) => x.conf !== null && x.conf <= 2)
+    .sort((a, b) => a.conf! - b.conf!)
+  const when = days === 0 ? 'The exam is today.' : days === 1 ? 'The exam is tomorrow.' : `${days} days to the exam.`
+  const text = days === 0
+    ? `${when} Good luck!`
+    : weak.length === 0
+      ? `${when} No chapter is rated below Okay: keep revising.`
+      : `${when} ${weak.length === 1 ? '1 chapter is' : `${weak.length} chapters are`} still rated 1–2; start with ${weak[0].c.name}.`
+  return [{ id: `A9:${prep.id}`, rule: 'A9', tone: days <= 14 ? 'warn' : 'info', text, prepId: prep.id }]
+}
+
 /** All the rules for one prep. */
 function prepAlerts(data: FolioData, prep: Prep, now: Date): Alert[] {
   const a0 = noData(data, prep)
-  if (a0.length) return [...a0, ...neverStarted(data, prep, now)] // the other rules need sessions
+  if (a0.length) return [...a0, ...examSoon(data, prep, now), ...neverStarted(data, prep, now)] // the rest need sessions
   const a1 = neglected(data, prep, now)
   return [
     ...a1,
+    ...examSoon(data, prep, now),
     ...shortfall(data, prep, now),
     ...revisionDue(data, prep, now),
     ...neverStarted(data, prep, now),

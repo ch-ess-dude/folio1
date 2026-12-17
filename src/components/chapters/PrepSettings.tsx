@@ -7,12 +7,13 @@ import { Label } from '@/components/ui/label'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
+import { ExamDateForm } from '@/components/ExamDateForm'
 import { InlineEditName } from '@/components/InlineEditName'
 import { validatePrep } from '@/lib/validate'
 import { useFolio } from '@/state/useFolio'
 import type { Prep } from '@/types'
 
-/** Rename the prep, change its daily target, or delete it (typed confirmation). */
+/** Rename the prep, change its daily target or exam date, or delete it (typed confirmation). */
 export function PrepSettings({ prep }: { prep: Prep }) {
   const { data, updatePrep, deletePrep } = useFolio()
   const navigate = useNavigate()
@@ -89,6 +90,11 @@ export function PrepSettings({ prep }: { prep: Prep }) {
             </form>
             {goalError && <p id="settings-goal-error" className="mt-1 text-sm text-warn">{goalError}</p>}
           </dd>
+        </div>
+
+        <div className="py-3">
+          <ExamDateForm key={prep.examDate ?? 'none'} prep={prep} idPrefix="settings" />
+          <p className="mt-1 text-xs text-muted-foreground">Optional. Shows a countdown on the dashboard.</p>
         </div>
       </dl>
 

@@ -8,6 +8,7 @@ import { useFolio } from '@/state/useFolio'
 import { StorageInfo } from './StorageInfo'
 import { ClearAllDialog } from './ClearAllDialog'
 import { LoadSampleButton } from './LoadSampleButton'
+import { StreakLine } from './StreakLine'
 
 /**
  * The app's navigation: Overview, one entry per prep, "+ New prep", and the
@@ -104,6 +105,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       </nav>
+
+      <StreakLine className="mx-3 mt-6" />
 
       {data.preps.length > 0 && (
         <Button
