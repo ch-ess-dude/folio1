@@ -103,3 +103,16 @@
     min-width: 360px;
   }
 }
+
+/*
+ * A just-saved history row rises 8px into place (first ~200ms), glowing amber,
+ * then the glow settles (SPEC 7.3 + F3). One animation, so the two don't fight.
+ */
+@keyframes row-flash {
+  from { opacity: 0; transform: translateY(8px); background-color: oklch(72% 0.14 85 / 0.16); }
+  14%  { opacity: 1; transform: none; }
+  to   { background-color: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row-flash { animation: row-flash 1.4s var(--ease-out-expo); }
+}

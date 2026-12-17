@@ -3,11 +3,13 @@
  * any component calls useFolio() to read the data and call actions.
  */
 import { createContext, useContext } from 'react'
-import type { ActiveSession, Chapter, Confidence, Entry, FolioData, Prep } from '@/types'
+import type { ActiveSession, Chapter, Confidence, Entry, FolioData, Prep, Subject } from '@/types'
 import type { NewEntry, NewPrepInput } from './store'
 
 export interface FolioContextValue {
   data: FolioData
+  /** The very latest data, even mid-event (e.g. while a pasted list is being added). */
+  getData: () => FolioData
   session: ActiveSession | null
 
   createPrep: (input: NewPrepInput) => string
@@ -16,11 +18,13 @@ export interface FolioContextValue {
 
   addSubject: (prepId: string, name: string) => string
   renameSubject: (id: string, name: string) => void
-  deleteSubject: (id: string) => void
+  deleteSubject: (id: string) => { subject: Subject; chapters: Chapter[] } | undefined // for undo
+  restoreSubject: (subject: Subject, chapters: Chapter[]) => void
 
   addChapter: (subjectId: string, name: string, startConfidence?: Confidence | null) => string
   updateChapter: (id: string, patch: Partial<Pick<Chapter, 'name' | 'startConfidence'>>) => void
-  deleteChapter: (id: string) => void
+  deleteChapter: (id: string) => Chapter | undefined // for undo
+  restoreChapter: (chapter: Chapter) => void
 
   addEntry: (input: NewEntry) => string
   updateEntry: (id: string, patch: Partial<NewEntry>) => void

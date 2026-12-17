@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ConfidencePicker } from '@/components/ConfidencePicker'
+import { ConfidencePips } from '@/components/ConfidencePips'
+import { InlineEditName } from '@/components/InlineEditName'
+import { formatAgo } from '@/lib/dates'
+import { chapterSummary, formatDuration } from '@/lib/stats'
+import { validateChapter } from '@/lib/validate'
+import { useFolio } from '@/state/useFolio'
+import type { Chapter } from '@/types'
+
+/**
+ * One chapter on the Chapters page: name (renamable), current confidence,
+ * total time and when you last studied it.
+ * - Not studied yet: tap the confidence to rate it; the chapter can be deleted (with undo).
+ * - Studied: confidence comes from your latest session, and it can't be deleted
+ *   (that would orphan its sessions). It can still be renamed.
+ */
+export function ChapterRow({ chapter }: { chapter: Chapter }) {
+  const { data, updateChapter, deleteChapter, restoreChapter } = useFolio()
+  const [rating, setRating] = useState(false)
+  const s = chapterSummary(chapter, data.entries)
+  const studied = s.sessions > 0
+
+  function handleDelete() {
+    const removed = deleteChapter(chapter.id)
+    if (!removed) return
+    toast(`Deleted ${removed.name}`, {
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => restoreChapter(removed) },
+    })
+  }
+
+  return (
+    <li className="grid grid-cols-[auto_1fr_2.75rem] items-center gap-x-4 py-1.5 sm:grid-cols-[1fr_9rem_9rem_2.75rem]">
+      <div className="col-span-3 min-w-0 sm:col-span-1">
+        <InlineEditName
+          value={chapter.name}
+          maxLength={80}
+          label={`Rename chapter ${chapter.name}`}
+          validate={(name) => validateChapter(name, chapter.subjectId, data, chapter.id).errors.name}
+          onSave={(name) => updateChapter(chapter.id, { name })}
+        >
+          <span className="min-w-0 break-words text-sm">{chapter.name}</span>
+        </InlineEditName>
+      </div>
+
+      {/* confidence */}
+      <div>
+        {studied ? (
+          <span title="From your most recent session">
+            <ConfidencePips value={s.confidence} />
+          </span>
+        ) : (
+          <Popover open={rating} onOpenChange={setRating}>
+            <PopoverTrigger
+              aria-label={`Rate confidence in ${chapter.name}`}
+              className="-ml-2 inline-flex min-h-11 items-center rounded-md px-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ConfidencePips value={s.confidence} />
+            </PopoverTrigger>
+            <PopoverContent className="w-72">
+              <p className="mb-3 text-sm font-medium">How confident are you in {chapter.name}?</p>
+              <ConfidencePicker
+                value={chapter.startConfidence}
+                label={`Confidence in ${chapter.name}`}
+                onChange={(v) => {
+                  updateChapter(chapter.id, { startConfidence: v })
+                  if (v) setRating(false)
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
+
+      {/* time studied + last studied */}
+      <p className="text-right text-xs text-muted-foreground sm:text-left">
+        {studied ? (
+          <>
+            <span className="font-mono tabular-nums text-foreground">{formatDuration(s.totalMinutes)}</span>
+            {' · '}
+            {formatAgo(s.lastDate!)}
+          </>
+        ) : (
+          'Not studied yet'
+        )}
+      </p>
+
+      <div>
+        {!studied && (
+          <button
+            type="button"
+            onClick={handleDelete}
+            aria-label={`Delete chapter ${chapter.name}`}
+            className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-[color,opacity] hover:text-destructive hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}

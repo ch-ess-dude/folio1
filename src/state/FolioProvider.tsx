@@ -52,6 +52,7 @@ export function FolioProvider({ children }: { children: ReactNode }) {
     const d = () => dataRef.current
     return {
       data,
+      getData: d,
       session,
 
       createPrep: (input) => {
@@ -68,7 +69,14 @@ export function FolioProvider({ children }: { children: ReactNode }) {
         return r.id
       },
       renameSubject: (id, name) => commit(store.renameSubject(d(), id, name)),
-      deleteSubject: (id) => commit(store.deleteSubject(d(), id)),
+      deleteSubject: (id) => {
+        const subject = d().subjects.find((s) => s.id === id)
+        if (!subject) return undefined
+        const chapters = d().chapters.filter((c) => c.subjectId === id)
+        commit(store.deleteSubject(d(), id))
+        return { subject, chapters }
+      },
+      restoreSubject: (subject, chapters) => commit(store.restoreSubject(d(), subject, chapters)),
 
       addChapter: (subjectId, name, startConfidence = null) => {
         const r = store.addChapter(d(), subjectId, name, startConfidence)
@@ -76,7 +84,12 @@ export function FolioProvider({ children }: { children: ReactNode }) {
         return r.id
       },
       updateChapter: (id, patch) => commit(store.updateChapter(d(), id, patch)),
-      deleteChapter: (id) => commit(store.deleteChapter(d(), id)),
+      deleteChapter: (id) => {
+        const removed = d().chapters.find((c) => c.id === id)
+        commit(store.deleteChapter(d(), id))
+        return removed
+      },
+      restoreChapter: (chapter) => commit(store.restoreChapter(d(), chapter)),
 
       addEntry: (input) => {
         const r = store.addEntry(d(), input)

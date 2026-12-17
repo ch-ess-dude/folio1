@@ -79,7 +79,7 @@ test('a valid entry passes', () => {
 
 test('an empty form fails on every required field', () => {
   const r = check({ prepId: '', subjectId: '', chapterId: '', date: '', minutes: '', confidence: null })
-  assert.deepEqual(Object.keys(r.errors).sort(), ['confidence', 'date', 'minutes', 'prepId'])
+  assert.deepEqual(Object.keys(r.errors).sort(), ['chapterId', 'confidence', 'date', 'minutes', 'prepId', 'subjectId'])
 })
 
 test('bad minutes are rejected', () => {
@@ -110,4 +110,20 @@ test('prep names and daily targets', () => {
   assert.equal(validatePrep('Board prep', 2.5, data).ok, true)
   assert.equal(validatePrep('Board prep', 2.3, data).ok, false) // steps of 0.5
   assert.equal(validatePrep('Board prep', 13, data).ok, false)
+})
+
+test('subject and chapter names', async () => {
+  const { validateName } = await import('./validate.ts')
+  assert.equal(validateName('Physics', ['physics '], 'subject').errors.name, "That's already on the list.")
+  assert.equal(validateName('   ', [], 'chapter').errors.name, 'Name the chapter (2–80 characters).')
+  assert.equal(validateName('##', [], 'chapter').ok, false)
+  assert.equal(validateName('Organic chemistry', ['Physics'], 'subject').ok, true)
+  assert.equal(validateName('x'.repeat(41), [], 'subject').ok, false)
+})
+
+test('"time ago" labels', async () => {
+  const { formatAgo } = await import('./dates.ts')
+  assert.equal(formatAgo('2026-12-16', earlyMorningIST), 'today')
+  assert.equal(formatAgo('2026-12-15', earlyMorningIST), 'yesterday')
+  assert.equal(formatAgo('2026-12-10', earlyMorningIST), '6 days ago')
 })

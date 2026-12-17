@@ -30,8 +30,10 @@ export function createPrep(data: FolioData, input: NewPrepInput): { data: FolioD
   }
   const subjects: Subject[] = []
   const chapters: Chapter[] = []
+  // createdAt goes up by 1 ms per item so "as entered" order survives sorting and undo
+  let tick = 0
   for (const s of input.subjects ?? []) {
-    const subject: Subject = { id: makeId('s'), prepId: prep.id, name: cleanName(s.name), createdAt: now }
+    const subject: Subject = { id: makeId('s'), prepId: prep.id, name: cleanName(s.name), createdAt: now + tick++ }
     subjects.push(subject)
     for (const c of s.chapters) {
       chapters.push({
@@ -40,7 +42,7 @@ export function createPrep(data: FolioData, input: NewPrepInput): { data: FolioD
         subjectId: subject.id,
         name: cleanName(c.name),
         startConfidence: c.startConfidence,
-        createdAt: now,
+        createdAt: now + tick++,
       })
     }
   }
@@ -95,6 +97,12 @@ export function deleteSubject(data: FolioData, id: string): FolioData {
   }
 }
 
+/** Undo for deleteSubject: put the subject and its chapters back exactly as they were. */
+export function restoreSubject(data: FolioData, subject: Subject, chapters: Chapter[]): FolioData {
+  if (data.subjects.some((s) => s.id === subject.id)) return data
+  return { ...data, subjects: [...data.subjects, subject], chapters: [...data.chapters, ...chapters] }
+}
+
 /* ---------- Chapters ---------- */
 
 export function addChapter(
@@ -128,6 +136,12 @@ export function updateChapter(
 /** Only allowed when the chapter has no sessions (the UI checks first). */
 export function deleteChapter(data: FolioData, id: string): FolioData {
   return { ...data, chapters: data.chapters.filter((c) => c.id !== id) }
+}
+
+/** Undo for deleteChapter. */
+export function restoreChapter(data: FolioData, chapter: Chapter): FolioData {
+  if (data.chapters.some((c) => c.id === chapter.id)) return data
+  return { ...data, chapters: [...data.chapters, chapter] }
 }
 
 /* ---------- Entries (study sessions) ---------- */

@@ -105,3 +105,11 @@ export function formatDay(dateStr: string, now: Date = new Date()): string {
 export function weekdayLabel(dateStr: string): string {
   return WEEKDAYS[parseLocal(dateStr).getDay()]
 }
+
+/** "today", "yesterday", "6 days ago". Used for "last studied". */
+export function formatAgo(dateStr: string, now: Date = new Date()): string {
+  const ago = daysBetween(dateStr, todayLocal(now))
+  if (ago <= 0) return 'today'
+  if (ago === 1) return 'yesterday'
+  return `${ago} days ago`
+}

@@ -55,9 +55,10 @@ export function validateEntry(
   const chapter = data.chapters.find(
     (c) => c.id === input.chapterId && c.subjectId === input.subjectId,
   )
+  // each is checked on its own, so an empty form shows every missing field
   if (!prep) errors.prepId = "Choose what you're studying for."
-  else if (!subject) errors.subjectId = 'Choose a subject.'
-  else if (!chapter) errors.chapterId = 'Choose a chapter.'
+  if (!subject) errors.subjectId = 'Choose a subject.'
+  if (!chapter) errors.chapterId = 'Choose a chapter.'
 
   // date: real, not in the future, within the last year
   if (!input.date || !isValidDateStr(input.date)) {
@@ -120,20 +121,31 @@ export function validatePrep(
   return result(errors)
 }
 
+/**
+ * The shared rule for subject and chapter names: length, at least one letter,
+ * and not a duplicate of a sibling (ignoring case and extra spaces).
+ * Takes plain strings, so the onboarding wizard can check its draft lists too.
+ */
+export function validateName(
+  name: string,
+  siblings: string[],
+  kind: 'subject' | 'chapter',
+): ValidationResult {
+  const max = kind === 'subject' ? 40 : 80
+  const errors: Record<string, string> = {}
+  if (!isValidName(name, 2, max)) errors.name = `Name the ${kind} (2–${max} characters).`
+  else if (siblings.some((s) => same(s, name))) errors.name = "That's already on the list."
+  return result(errors)
+}
+
 export function validateSubject(
   name: string,
   prepId: string,
   data: FolioData,
   editingId?: string,
 ): ValidationResult {
-  const errors: Record<string, string> = {}
-  if (!isValidName(name, 2, 40)) errors.name = 'Name the subject (2–40 characters).'
-  else if (
-    data.subjects.some((s) => s.prepId === prepId && s.id !== editingId && same(s.name, name))
-  ) {
-    errors.name = "That's already on the list."
-  }
-  return result(errors)
+  const siblings = data.subjects.filter((s) => s.prepId === prepId && s.id !== editingId)
+  return validateName(name, siblings.map((s) => s.name), 'subject')
 }
 
 export function validateChapter(
@@ -142,14 +154,6 @@ export function validateChapter(
   data: FolioData,
   editingId?: string,
 ): ValidationResult {
-  const errors: Record<string, string> = {}
-  if (!isValidName(name, 2, 80)) errors.name = 'Name the chapter (2–80 characters).'
-  else if (
-    data.chapters.some(
-      (c) => c.subjectId === subjectId && c.id !== editingId && same(c.name, name),
-    )
-  ) {
-    errors.name = "That's already on the list."
-  }
-  return result(errors)
+  const siblings = data.chapters.filter((c) => c.subjectId === subjectId && c.id !== editingId)
+  return validateName(name, siblings.map((c) => c.name), 'chapter')
 }

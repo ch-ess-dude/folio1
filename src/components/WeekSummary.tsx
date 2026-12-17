@@ -18,7 +18,7 @@ export function WeekSummary({ minutes, dailyGoalHours }: { minutes: number; dail
 
       {/* The hours figure sits inside a sentence, not as a standalone "hero metric". */}
       <p className="mt-6 flex flex-wrap items-baseline gap-x-3">
-        <span className="font-display text-6xl font-medium leading-none tabular-nums">{toHours(minutes)}</span>
+        <span className="font-display text-6xl font-medium leading-none">{toHours(minutes)}</span>
         <span className="text-muted-foreground">
           h of <span className="font-mono tabular-nums text-foreground">{weeklyGoal}</span> h{' '}
           <span className="text-sm">

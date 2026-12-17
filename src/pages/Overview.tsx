@@ -37,7 +37,7 @@ export function Overview() {
       <section aria-labelledby="all-week" className="border-b border-border py-10">
         <h2 id="all-week" className="sr-only">All preps this week</h2>
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-display text-6xl font-medium leading-none tabular-nums">{toHours(total)}</span>
+          <span className="font-display text-6xl font-medium leading-none">{toHours(total)}</span>
           <span className="text-muted-foreground">
             h across <span className="font-mono tabular-nums text-foreground">{data.preps.length}</span>{' '}
             {data.preps.length === 1 ? 'prep' : 'preps'}
