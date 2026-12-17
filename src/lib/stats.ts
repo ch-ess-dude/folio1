@@ -4,7 +4,8 @@
  * depends on "today" takes an optional `now`, so tests can fix the date.
  */
 import type { Chapter, Confidence, Entry, FolioData } from '../types.ts'
-import { isInLastNDays, isInThisWeek, lastNDays, weekdayLabel } from './dates.ts'
+import { isInThisWeek, lastNDays, weekdayLabel } from './dates.ts'
+import { weeklyGoalHours as goalOf } from './goals.ts'
 
 /** Total minutes in the last 7 days, for one prep, or all preps if prepId is omitted. */
 export function minutesThisWeek(entries: Entry[], prepId?: string, now: Date = new Date()): number {
@@ -82,7 +83,7 @@ export function weekStats(data: FolioData, prepId: string, now: Date = new Date(
   const prep = data.preps.find((p) => p.id === prepId)
   const week = data.entries.filter((e) => e.prepId === prepId && isInThisWeek(e.date, now))
   const minutes = week.reduce((sum, e) => sum + e.minutes, 0)
-  const weeklyGoalHours = (prep?.dailyGoalHours ?? 0) * 7
+  const weeklyGoalHours = prep ? goalOf(prep) : 0
   return {
     minutes,
     sessions: week.length,
@@ -96,72 +97,44 @@ export function weekStats(data: FolioData, prepId: string, now: Date = new Date(
 export interface WeakestSubject {
   subjectId: string
   name: string
-  score: number
-  confidence: number
-  minutes14: number
-  /** "Chemistry: low confidence (2.1) and only 1.5 h in 2 weeks" */
+  confidence: number // the subject's average recorded confidence
+  sessions: number
+  minutes: number
+  /** "Science: average confidence 1.5 across 2 sessions" */
   reason: string
 }
 
 /**
- * The weakest subject in a prep (SPEC F5), over the last 14 days:
- *   conf      = minute-weighted confidence of the subject's entries,
- *               else the average current confidence of its rated chapters, else 3
- *   hoursNorm = subject's minutes ÷ the top subject's minutes (0 if nobody studied)
- *   score     = conf × 0.6 + hoursNorm × 5 × 0.4      → lowest score is weakest
- * A subject with NO minutes in 14 days (that has past entries, or is older than
- * 3 days) wins automatically: "not touched in 14 days".
- * Returns null when the prep has no subjects or no entries at all.
+ * The weakest subject in a prep: the one with the LOWEST average confidence
+ * recorded in its sessions (each session's 1–5 rating counts once).
+ * A tie goes to the subject with fewer minutes studied (it has had less
+ * attention). Subjects with no sessions aren't compared: there is no
+ * recorded confidence yet. Returns null when the prep has no sessions.
  */
-export function weakestSubject(data: FolioData, prepId: string, now: Date = new Date()): WeakestSubject | null {
-  const subjects = data.subjects.filter((s) => s.prepId === prepId)
-  const prepEntries = data.entries.filter((e) => e.prepId === prepId)
-  if (subjects.length === 0 || prepEntries.length === 0) return null
+export function weakestSubject(data: FolioData, prepId: string): WeakestSubject | null {
+  const rows = data.subjects
+    .filter((s) => s.prepId === prepId)
+    .map((s) => {
+      const own = data.entries.filter((e) => e.subjectId === s.id)
+      return {
+        s,
+        sessions: own.length,
+        minutes: own.reduce((sum, e) => sum + e.minutes, 0),
+        confidence: own.length ? own.reduce((sum, e) => sum + e.confidence, 0) / own.length : 0,
+      }
+    })
+    .filter((r) => r.sessions > 0)
+  if (rows.length === 0) return null
 
-  const recent = prepEntries.filter((e) => isInLastNDays(e.date, 14, now))
-  const rows = subjects.map((s) => {
-    const own = recent.filter((e) => e.subjectId === s.id)
-    const minutes14 = own.reduce((sum, e) => sum + e.minutes, 0)
-    let conf = weightedConfidence(own)
-    if (conf === null) {
-      const rated = data.chapters
-        .filter((c) => c.subjectId === s.id)
-        .map((c) => currentConfidence(c, data.entries))
-        .filter((c): c is Confidence => c !== null)
-      conf = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : 3
-    }
-    const everStudied = prepEntries.some((e) => e.subjectId === s.id)
-    const olderThan3Days = now.getTime() - s.createdAt > 3 * 24 * 60 * 60 * 1000
-    return { s, conf, minutes14, untouched: minutes14 === 0 && (everStudied || olderThan3Days) }
-  })
-
-  const top = Math.max(...rows.map((r) => r.minutes14))
-  const scored = rows.map((r) => {
-    const hoursNorm = top > 0 ? r.minutes14 / top : 0
-    return { ...r, hoursNorm, score: r.conf * 0.6 + hoursNorm * 5 * 0.4 }
-  })
-
-  // untouched subjects come first, then the lowest score
-  scored.sort((a, b) => Number(b.untouched) - Number(a.untouched) || a.score - b.score)
-  const w = scored[0]
-
-  let why: string
-  if (w.untouched) why = 'not touched in 14 days'
-  else if (w.minutes14 === 0) why = 'no sessions yet' // a new subject, never studied
-  else {
-    const parts: string[] = []
-    if (w.conf < 3) parts.push(`low confidence (${w.conf.toFixed(1)})`)
-    if (w.hoursNorm < 0.5) parts.push(`only ${toHours(w.minutes14)} h in 2 weeks`)
-    why = parts.length ? parts.join(' and ') : `lowest mix of confidence (${w.conf.toFixed(1)}) and hours`
-  }
-
+  rows.sort((a, b) => a.confidence - b.confidence || a.minutes - b.minutes || a.s.name.localeCompare(b.s.name))
+  const w = rows[0]
   return {
     subjectId: w.s.id,
     name: w.s.name,
-    score: w.score,
-    confidence: w.conf,
-    minutes14: w.minutes14,
-    reason: `${w.s.name}: ${why}`,
+    confidence: w.confidence,
+    sessions: w.sessions,
+    minutes: w.minutes,
+    reason: `${w.s.name}: average confidence ${w.confidence.toFixed(1)} across ${w.sessions} ${w.sessions === 1 ? 'session' : 'sessions'}`,
   }
 }
 

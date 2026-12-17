@@ -31,7 +31,7 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
 
   const chapter = data.chapters.find((c) => c.id === session.chapterId)
   const subject = data.subjects.find((s) => s.id === session.subjectId)
-  const tooShort = measured < 5
+  const tooShort = measured < 1
 
   const input = () => ({
     prepId: session.prepId, subjectId: session.subjectId, chapterId: session.chapterId,
@@ -75,7 +75,7 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
         <h2 className="font-display text-3xl font-semibold">How did it go?</h2>
         {tooShort ? (
           <p className="mt-2 text-sm text-warn">
-            That was under 5 minutes. Sessions under 5 minutes aren’t saved: change the minutes if the
+            That was under a minute, so there’s nothing to save yet. Change the minutes if the
             timer missed some time, or discard it.
           </p>
         ) : (

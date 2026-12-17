@@ -13,7 +13,7 @@ export interface FolioContextValue {
   session: ActiveSession | null
 
   createPrep: (input: NewPrepInput) => string
-  updatePrep: (id: string, patch: Partial<Pick<Prep, 'name' | 'dailyGoalHours' | 'examDate'>>) => void
+  updatePrep: (id: string, patch: Partial<Pick<Prep, 'name' | 'dailyGoalHours' | 'dayGoals' | 'examDate'>>) => void
   deletePrep: (id: string) => void
 
   addSubject: (prepId: string, name: string) => string

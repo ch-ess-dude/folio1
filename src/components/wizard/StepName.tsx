@@ -78,7 +78,8 @@ export function StepName({
             }}
           />
           <p id="goal-hint" className="text-sm text-muted-foreground">
-            = <span className="font-mono tabular-nums text-foreground">{weekly}</span> h a week
+            = <span className="font-mono tabular-nums text-foreground">{weekly}</span> h a week. You can set
+            lighter days (school, practice) later.
           </p>
         </div>
         {errors.dailyGoalHours && (

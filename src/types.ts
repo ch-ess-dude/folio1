@@ -10,7 +10,9 @@ export type Confidence = 1 | 2 | 3 | 4 | 5
 export interface Prep {
   id: string // "p_…"
   name: string // "JEE prep"
-  dailyGoalHours: number // weekly goal = dailyGoalHours × 7
+  dailyGoalHours: number // the target for every day, unless dayGoals says otherwise
+  /** Optional: a different target per weekday, indexed by Date.getDay() (0 = Sunday). Weekly = sum. */
+  dayGoals?: number[]
   examDate?: string // OPTIONAL feature, YYYY-MM-DD
   createdAt: number
 }
@@ -37,7 +39,7 @@ export interface Entry {
   subjectId: string
   chapterId: string
   date: string // LOCAL calendar date, YYYY-MM-DD
-  minutes: number // whole number, 5–600
+  minutes: number // whole number, 1–600
   confidence: Confidence
   note: string // "what did you get done?" (optional, may be "")
   source: 'timer' | 'manual'

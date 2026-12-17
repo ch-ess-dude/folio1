@@ -82,9 +82,12 @@ test('an empty form fails on every required field', () => {
   assert.deepEqual(Object.keys(r.errors).sort(), ['chapterId', 'confidence', 'date', 'minutes', 'prepId', 'subjectId'])
 })
 
-test('bad minutes are rejected', () => {
-  for (const minutes of ['0', '3', '601', '45.5', 'abc', '']) {
+test('bad minutes are rejected; any whole number 1–600 is fine', () => {
+  for (const minutes of ['0', '-5', '601', '45.5', 'abc', '']) {
     assert.equal(check({ minutes }).ok, false, `minutes=${minutes}`)
+  }
+  for (const minutes of ['1', '3', '600']) {
+    assert.equal(check({ minutes }).ok, true, `minutes=${minutes}`)
   }
 })
 

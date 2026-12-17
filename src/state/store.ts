@@ -60,7 +60,7 @@ export function createPrep(data: FolioData, input: NewPrepInput): { data: FolioD
 export function updatePrep(
   data: FolioData,
   id: string,
-  patch: Partial<Pick<Prep, 'name' | 'dailyGoalHours' | 'examDate'>>,
+  patch: Partial<Pick<Prep, 'name' | 'dailyGoalHours' | 'dayGoals' | 'examDate'>>,
 ): FolioData {
   const clean = patch.name === undefined ? patch : { ...patch, name: cleanName(patch.name) }
   return { ...data, preps: data.preps.map((p) => (p.id === id ? { ...p, ...clean } : p)) }

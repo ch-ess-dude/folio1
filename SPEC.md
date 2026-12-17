@@ -160,7 +160,8 @@ type Confidence = 1 | 2 | 3 | 4 | 5
 interface Prep {
   id: string             // "p_…"
   name: string           // "JEE prep" — 2–40 chars, unique (case-insensitive)
-  dailyGoalHours: number // 0.5–12, step 0.5. Weekly goal = dailyGoalHours × 7
+  dailyGoalHours: number // 0.5–12, step 0.5: the target for every day
+  dayGoals?: number[]    // optional per-weekday targets (0–12, step 0.5; index = getDay(), 0 = Sunday). Weekly goal = sum of the 7
   examDate?: string      // OPTIONAL feature, YYYY-MM-DD
   createdAt: number
 }
@@ -187,7 +188,7 @@ interface Entry {        // one study session
   subjectId: string
   chapterId: string
   date: string           // LOCAL calendar date, YYYY-MM-DD
-  minutes: number        // integer 5–600
+  minutes: number        // integer 1–600
   confidence: Confidence // how it felt at the end of the session
   note: string           // "what did you get done?" — optional, ≤ 140 chars
   source: "timer" | "manual"
@@ -252,7 +253,7 @@ Each returns `{ ok: boolean, errors: Record<field, message> }`.
 | subject | required; belongs to that prep | "Choose a subject." |
 | chapter | required; belongs to that subject | "Choose a chapter." |
 | date | required; real date; not in the future; not more than 365 days ago | "Pick the day you studied." / "That date is in the future." / "Keep it within the last year." |
-| minutes | required; whole number; 5–600 | "Minutes must be a whole number between 5 and 600." |
+| minutes | required; whole number; 1–600 | "Minutes must be a whole number between 1 and 600." |
 | confidence | required; integer 1–5 | "Rate how confident you feel (1–5)." |
 | note | ≤ 140 characters | "Keep the note under 140 characters." |
 | extra guard | one day's total across **all preps** ≤ 960 minutes (16 h), ignoring the entry being edited | "That would make over 16 hours on one day. Check the minutes." |
@@ -377,7 +378,7 @@ The only page without the sidebar. It hides everything else so the session is le
 - `document.title` shows the time ("23:41 · Folio") so it's visible from other tabs.
 - **Lock:** while a session is running, every `/app…` route redirects to `/focus` (done in `AppLayout`). A browser can't block other tabs or apps; Folio only locks itself. Say so honestly in the video.
 - **Wrap-up** (same page, replaces the timer after End session):
-  - Minutes (pre-filled from the timer, rounded; editable, 5–600)
+  - Minutes (pre-filled from the timer, rounded; editable, 1–600)
   - Date (pre-filled with the day the timer started; editable)
   - Confidence 1–5 (required)
   - "What did you get done?" (optional, ≤ 140 chars)
@@ -428,19 +429,16 @@ Two ways in, same validation (`validateEntry`):
 
 ### F5 — Goal and dashboard (per prep, plus overall)
 
-**Goal.** Each prep has `dailyGoalHours`. The dashboard shows "of 28 h (4 h/day)". Tap it → number input → Enter saves (validated 0.5–12).
+**Goal.** Each prep has a daily target (`dailyGoalHours`), optionally different per weekday (`dayGoals`: lighter on school or practice days, 0 = rest day). The weekly target is the 7 days added up (any 7 days in a row contain each weekday once). The dashboard shows "of 22.5 h (2.5 h on weekdays · 5 h at weekends)"; tap it → a popover with "Same every day / Different by day" (logic in `lib/goals.ts`). This answers the brief's "study hours per week" goal while keeping daily targets realistic.
 
 **Numbers** (for `lastNDays(7)`, this prep only):
 - Hours studied (1 decimal) vs weekly goal
 - Progress %, capped at 100% on the bar but true in text ("112%")
 - Sessions · average confidence **weighted by minutes** · active days out of 7
 
-**Weakest subject** (within the prep). For each subject in the prep:
-- `conf` = minute-weighted average confidence of its entries in the **last 14 days**; if it has none, the average **current confidence** of its chapters (3.1); if no chapter is rated, 3.
-- `hoursNorm` = subject hours in the last 14 days ÷ the top subject's hours in the prep (0 if nobody has hours).
-- **Score = conf × 0.6 + hoursNorm × 5 × 0.4.** Lowest score = weakest.
-- A subject with **zero** minutes in 14 days and at least one past entry (or created more than 3 days ago) is weakest automatically: "not touched in 14 days".
-- Show the reason: "Chemistry: low confidence (2.1) and only 1.5 h in 2 weeks".
+**Weakest subject** (within the prep), as the brief asks: **the subject with the lowest average recorded confidence** (the plain average of its sessions' 1–5 ratings).
+- A tie goes to the subject with fewer minutes studied. Subjects with no sessions aren't compared (nothing recorded yet).
+- Show the reason: "Science: average confidence 1.5 across 2 sessions".
 - Put the formula in the README.
 
 **Charts** (shadcn `Chart` + Recharts):
@@ -459,16 +457,15 @@ Two ways in, same validation (`validateEntry`):
 | # | Rule | Trigger | Example | Date-based? |
 |---|---|---|---|---|
 | A0 | No data | prep has no entries | "Start your first session to get insights." | |
-| A1 | Neglected subject | a subject with past entries but none in ≥ 4 days | "Chemistry: no session in 6 days. A short 25-minute review keeps it from going cold." | ✅ |
-| A2 | Goal shortfall | hours this week < weeklyGoal × (days elapsed since prep creation, max 7) ÷ 7 − 1 h | "You're 3.5 h behind this week's pace. About 45 min a day extra catches you up." | ✅ |
+| A1 | Neglected subject | a subject with past entries but none for ≥ 3 days | "You haven't studied Science for 3 days. Time to revise it!" (wording from the brief) | ✅ |
+| A2 | Goal shortfall | hours this week (last 7 days) < weekly target | "You're 7 hours short of this week's target (10 h)." Remaining = target − this week's total. | |
 | A3 | Revision due | an entry with confidence ≤ 2, 3–10 days ago, and no later entry on that chapter | "Revisit Electrochemistry (rated 2, 5 days ago)." | ✅ |
 | A8 | Never started | a chapter rated ≤ 2 at onboarding with no entries, prep older than 2 days | "Thermodynamics is rated Shaky and hasn't had a session yet." | ✅ |
 | A4 | Nothing today | after 6 PM local and no entry today (in any prep) | "Nothing logged today yet. Even one session keeps the week honest." | ✅ (time) |
 | A7 | Lopsided week | one subject > 60% of the prep's minutes this week (≥ 3 h logged) | "Mathematics took 68% of this week. Balance it out?" | |
 | A6 | Goal met | hours ≥ weekly goal | "Weekly goal met. Spend extra time on your weakest subject: Chemistry." | |
-| A5 | On track | progress ≥ pace and no A1 | "On pace: 14.5 of 28 h." | |
 
-**Priority:** A0 > A1 > A2 > A3 > A8 > A4 > A7 > A6 > A5.
+**Priority:** A0 > A1 > A9 > A2 > A3 > A8 > A4 > A7 > A6 (A9 = optional exam countdown alert; A5 "on pace" was dropped because A2 now always shows the hours remaining).
 In the demo, alerts must visibly change when you add or delete an entry, or change the goal.
 Tips are general study advice only; nothing medical (rule B.6).
 

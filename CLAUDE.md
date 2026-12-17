@@ -9,6 +9,12 @@ React 19 + TypeScript + Vite + React Router v8 + Tailwind v4 + shadcn/ui (Radix)
 deployed as static files on Vercel. **All data lives in the browser's localStorage.** No backend,
 no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to submit Saturday evening).
 
+## The official brief
+The buildathon's problem statement is "StudySprint — Smart Study Planner". Folio is the app's own name (fine).
+Judges will test the brief's literal examples: a weekly hours target, "You haven't studied Science for 3 days",
+"You're 7 hours short of this week's target", weakest subject = lowest recorded confidence. Keep those exact.
+The author chose daily targets (optionally per weekday) instead of a single weekly number; weekly = their sum.
+
 ## Rules (from SPEC.md Part 14, plus lessons so far)
 - Build **one phase at a time**, only when asked. End each phase with a plain-language explanation
   so the author can explain every line in the video (rule B.9), plus suggested commit messages.
@@ -34,7 +40,8 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
   - `validate.ts`: `validateEntry`, `validatePrep`, `validateName` (subjects and chapters).
   - `storage.ts`: localStorage keys `folio.v2.data` and `folio.v2.session`, wrapped in try/catch.
   - `history.ts`: sort newest first, filters, group by day.
-  - `stats.ts`: totals, chapter summaries, `weekStats`, `weakestSubject` (the F5 formula), chart data.
+  - `stats.ts`: totals, chapter summaries, `weekStats`, `weakestSubject` (lowest average recorded confidence), chart data.
+  - `goals.ts`: daily target with optional per-weekday targets (`dayGoals`, index = getDay()); weekly = sum.
   - `alerts.ts`: `getAlerts(data, prepId | null, now)`, rules A0–A8, top 3 by priority.
   - `sample.ts`: `buildSampleData(now)`, two fictional preps; tests check it triggers the alerts.
   - `countdown.ts` (exam date: days left, label, validation) and `streak.ts` (days in a row with a
@@ -75,7 +82,8 @@ no login, no AI at runtime. Deadline: **Sat 19 Dec 2026, 11:59 PM IST** (aim to 
 | 5 F5 dashboard (stats, weakest subject, goal editing, 2 charts), F6 alerts, sample data | ✅ done (37 tests pass) |
 | 6 F7 start-session dialog, focus timer, wrap-up, focus lock | ✅ done |
 | 7 Overview (overall dashboard across preps) | ✅ done (38 tests pass) |
-| Extras: exam countdown (+ alert A9) and revision streak | ✅ done (45 tests pass) |
+| Extras: exam countdown (+ alert A9) and revision streak | ✅ done |
+| Brief alignment (StudySprint statement): per-day targets, A1 at 3 days, A2 = hours short, weakest = lowest confidence, minutes 1–600 | ✅ done (46 tests pass) |
 | **8 Deploy, polish, README, video, submit** | **next** |
 
 ### Notes for Phase 8

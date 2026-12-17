@@ -1,13 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { Check, Pencil } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { GoalForm } from '@/components/GoalForm'
 import { DailyChart } from '@/components/dashboard/DailyChart'
 import { SubjectChart } from '@/components/dashboard/SubjectChart'
 import { ProgressRail } from '@/components/ProgressRail'
 import { dailyMinutes, subjectMinutes, toHours, weakestSubject, weekStats } from '@/lib/stats'
-import { validatePrep } from '@/lib/validate'
+import { describeGoals, fmtHours, weeklyGoalHours } from '@/lib/goals'
 import { useFolio } from '@/state/useFolio'
 import type { Prep } from '@/types'
 
@@ -62,7 +61,7 @@ export function WeekSummary({ prep }: { prep: Prep }) {
       )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
-        <DailyChart days={dailyMinutes(data.entries, prep.id)} dailyGoalHours={prep.dailyGoalHours} />
+        <DailyChart days={dailyMinutes(data.entries, prep.id)} prep={prep} />
         <SubjectChart rows={subjectMinutes(data, prep.id)} />
       </div>
     </section>
@@ -78,66 +77,24 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   )
 }
 
-/** "h of 21 h (3 h/day)": tap the daily target to change it; Enter saves, Esc cancels. */
+/** "h of 22.5 h (2.5 h on weekdays · 5 h at weekends) ✎": click to change the targets. */
 function GoalEditor({ prep }: { prep: Prep }) {
-  const { getData, updatePrep } = useFolio()
-  const [editing, setEditing] = useState(false)
-  const [value, setValue] = useState(String(prep.dailyGoalHours))
-  const [error, setError] = useState<string>()
-  const weekly = prep.dailyGoalHours * 7
-
-  function save(e: FormEvent) {
-    e.preventDefault()
-    const r = validatePrep(prep.name, value, getData(), prep.id)
-    if (r.errors.dailyGoalHours) {
-      setError(r.errors.dailyGoalHours)
-      return
-    }
-    updatePrep(prep.id, { dailyGoalHours: Number(value) })
-    setEditing(false)
-    toast(`Daily target set to ${Number(value)} h.`)
-  }
-
-  if (!editing) {
-    return (
-      <span className="text-muted-foreground">
-        h of <span className="font-mono tabular-nums text-foreground">{weekly % 1 ? weekly.toFixed(1) : weekly}</span> h{' '}
-        <button
-          type="button"
-          onClick={() => { setValue(String(prep.dailyGoalHours)); setError(undefined); setEditing(true) }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Daily target ${prep.dailyGoalHours} hours. Change it`}
-        >
-          <span>
-            (<span className="font-mono tabular-nums">{prep.dailyGoalHours}</span> h/day)
-          </span>
-          <Pencil className="size-3" aria-hidden="true" />
-        </button>
-      </span>
-    )
-  }
-
+  const [open, setOpen] = useState(false)
   return (
-    <form onSubmit={save} noValidate className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-      <label htmlFor="goal-input">h this week · daily target</label>
-      <Input
-        id="goal-input"
-        autoFocus
-        type="text"
-        inputMode="decimal"
-        value={value}
-        onChange={(e) => { setValue(e.target.value); setError(undefined) }}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(false) } }}
-        className="w-20 font-mono tabular-nums"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? 'goal-error' : undefined}
-      />
-      <span>h/day</span>
-      <Button type="submit" size="icon" variant="outline" aria-label="Save daily target">
-        <Check aria-hidden="true" />
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
-      {error && <p id="goal-error" className="basis-full text-warn">{error}</p>}
-    </form>
+    <span className="text-muted-foreground">
+      h of <span className="font-mono tabular-nums text-foreground">{fmtHours(weeklyGoalHours(prep))}</span> h{' '}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-left text-sm underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Study target: ${describeGoals(prep)}. Change it`}
+        >
+          <span>({describeGoals(prep)})</span>
+          <Pencil className="size-3 shrink-0" aria-hidden="true" />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))]">
+          <GoalForm prep={prep} idPrefix="dash" onDone={() => setOpen(false)} />
+        </PopoverContent>
+      </Popover>
+    </span>
   )
 }

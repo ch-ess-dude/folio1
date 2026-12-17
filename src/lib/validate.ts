@@ -69,12 +69,12 @@ export function validateEntry(
     else if (ago > 365) errors.date = 'Keep it within the last year.'
   }
 
-  // minutes: a whole number 5–600. Number("") is 0 and Number("abc") is NaN; both fail.
+  // minutes: a whole number 1–600 (any positive amount, up to 10 hours in one session). Number("") is 0 and Number("abc") is NaN; both fail.
   const minutesText = String(input.minutes).trim()
   const minutes = Number(minutesText)
   const minutesOk =
-    minutesText !== '' && Number.isInteger(minutes) && minutes >= 5 && minutes <= 600
-  if (!minutesOk) errors.minutes = 'Minutes must be a whole number between 5 and 600.'
+    minutesText !== '' && Number.isInteger(minutes) && minutes >= 1 && minutes <= 600
+  if (!minutesOk) errors.minutes = 'Minutes must be a whole number between 1 and 600.'
 
   // confidence: 1–5
   const c = input.confidence

@@ -3,8 +3,8 @@
  * like the last 14 days. No real people, schools or places.
  *
  * It is designed to trigger the alerts:
- * - JEE prep: Chemistry's last session was 6 days ago (A1), it's behind pace
- *   (A2), Electrochemistry and Rotational motion were rated 2 recently (A3),
+ * - JEE prep (2.5 h on school days, 5 h at weekends): Chemistry's last session
+ *   was 6 days ago (A1), it's 9.5 hours short of its 22.5 h week (A2), Electrochemistry and Rotational motion were rated 2 recently (A3),
  *   Thermodynamics was rated Shaky and never studied (A8), and Mathematics
  *   takes most of the week (A7). Chemistry comes out as the weakest subject.
  * - Board prep: exactly meets its weekly goal (A6), and its exam is 12 days
@@ -19,6 +19,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 interface PrepPlan {
   name: string
   dailyGoalHours: number
+  /** optional per-weekday targets, Sun … Sat */
+  dayGoals?: number[]
   examInDays: number
   subjects: Record<string, [chapter: string, startConfidence: Confidence | null][]>
   /** [days ago, subject, chapter, minutes, confidence, note] */
@@ -29,6 +31,7 @@ const PLANS: PrepPlan[] = [
   {
     name: 'JEE prep',
     dailyGoalHours: 3,
+    dayGoals: [5, 2.5, 2.5, 2.5, 2.5, 2.5, 5], // lighter on school days: 22.5 h a week
     examInDays: 40, // shows a countdown, no alert yet
     subjects: {
       Physics: [['Kinematics', 3], ['Laws of motion', 3], ['Rotational motion', 2], ['Electrostatics', null]],
@@ -96,6 +99,7 @@ export function buildSampleData(now: Date = new Date()): FolioData {
       id: makeId('p'),
       name: plan.name,
       dailyGoalHours: plan.dailyGoalHours,
+      ...(plan.dayGoals ? { dayGoals: plan.dayGoals } : {}),
       examDate: addDays(today, plan.examInDays),
       createdAt: created,
     }

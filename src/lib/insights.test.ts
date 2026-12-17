@@ -59,22 +59,28 @@ test('week stats: hours, true percent, sessions, active days', () => {
   assert.equal(s.percent, 143) // not capped
 })
 
-test('weakest subject: low confidence and few hours loses', () => {
+test('weakest subject: the lowest average recorded confidence', () => {
   const d = tiny()
-  d.entries = [entry('kin', '2026-12-15', 300, 4), entry('mole', '2026-12-15', 60, 2)]
-  const w = weakestSubject(d, 'p', NOW)!
+  d.entries = [
+    entry('kin', '2026-12-15', 30, 2), // Physics: (2 + 4) / 2 = 3.0
+    entry('kin', '2026-12-16', 300, 4),
+    entry('mole', '2026-12-15', 60, 2), // Chemistry: 2.0, lowest
+  ]
+  const w = weakestSubject(d, 'p')!
   assert.equal(w.name, 'Chemistry')
-  // 2 × 0.6 + (60/300) × 5 × 0.4 = 1.6
-  assert.ok(Math.abs(w.score - 1.6) < 1e-9)
-  assert.equal(w.reason, 'Chemistry: low confidence (2.0) and only 1.0 h in 2 weeks')
+  assert.equal(w.reason, 'Chemistry: average confidence 2.0 across 1 session')
+  // log a confident Chemistry session: now Physics is weakest
+  d.entries.push(entry('mole', '2026-12-17', 30, 5), entry('mole', '2026-12-17', 30, 5))
+  assert.equal(weakestSubject(d, 'p')!.name, 'Physics')
 })
 
-test('weakest subject: a subject untouched for 14 days wins automatically', () => {
+test('weakest subject: a tie goes to fewer minutes; unstudied subjects are not compared', () => {
   const d = tiny()
-  d.entries = [entry('kin', '2026-12-15', 30, 1), entry('mole', '2026-11-20', 600, 5)]
-  const w = weakestSubject(d, 'p', NOW)!
-  assert.equal(w.name, 'Chemistry')
-  assert.equal(w.reason, 'Chemistry: not touched in 14 days')
+  d.entries = [entry('kin', '2026-12-15', 30, 3), entry('mole', '2026-12-15', 90, 3)]
+  assert.equal(weakestSubject(d, 'p')!.name, 'Physics') // both 3.0; Physics had less time
+  d.entries = [entry('mole', '2026-12-15', 90, 4)]
+  assert.equal(weakestSubject(d, 'p')!.name, 'Chemistry') // Physics has no sessions yet
+  assert.equal(weakestSubject(tiny(), 'p'), null)
 })
 
 test('chart data: 7 days oldest first, today last; subjects sorted', () => {
@@ -93,50 +99,61 @@ test('A0: a prep with no sessions', () => {
 
 test('A1 and A2 react to adding and deleting an entry; A6 to the goal', () => {
   const d = tiny(1) // goal 7 h a week
-  d.entries = [entry('kin', '2026-12-17', 120, 3), entry('mole', '2026-12-11', 60, 3)]
-  let rules = getAlerts(d, 'p', NOW).map((a) => a.rule)
-  assert.ok(rules.includes('A1')) // Chemistry: 6 days
-  assert.ok(rules.includes('A2')) // 3 h of 7 h
-  assert.match(getAlerts(d, 'p', NOW)[0].text, /^Chemistry: no session in 6 days/)
+  d.entries = [entry('kin', '2026-12-17', 120, 3), entry('mole', '2026-12-14', 60, 3)]
+  let alerts = getAlerts(d, 'p', NOW)
+  // exactly 3 days without Chemistry
+  assert.equal(alerts[0].text, 'You haven’t studied Chemistry for 3 days. Time to revise it!')
+  // 3 h of 7 h: worked out from this week's total
+  assert.ok(alerts.some((a) => a.text === 'You’re 4 hours short of this week’s target (7 h).'))
 
-  // log Chemistry today: A1 disappears
+  // 2 days is not yet neglected
+  d.entries[1] = entry('mole', '2026-12-15', 60, 3)
+  assert.ok(!getAlerts(d, 'p', NOW).some((a) => a.rule === 'A1'))
+
+  // log Chemistry today: goal met, the shortfall disappears
   d.entries.push(entry('mole', '2026-12-17', 300, 3))
-  rules = getAlerts(d, 'p', NOW).map((a) => a.rule)
-  assert.ok(!rules.includes('A1'))
-  assert.ok(!rules.includes('A2')) // 8 h ≥ 7 h
-  assert.ok(rules.includes('A6'))
+  alerts = getAlerts(d, 'p', NOW)
+  assert.ok(!alerts.some((a) => a.rule === 'A2'))
+  assert.ok(alerts.some((a) => a.rule === 'A6'))
 
-  // raise the goal to 2 h/day: goal no longer met, behind pace again
+  // delete it again: 4 hours short again
+  d.entries.pop()
+  assert.ok(getAlerts(d, 'p', NOW).some((a) => a.text === 'You’re 4 hours short of this week’s target (7 h).'))
+
+  // raise the goal to 2 h/day: 14 h, so 11 hours short
   d.preps[0].dailyGoalHours = 2
-  rules = getAlerts(d, 'p', NOW).map((a) => a.rule)
-  assert.ok(!rules.includes('A6'))
-  assert.ok(rules.includes('A2'))
+  assert.ok(getAlerts(d, 'p', NOW).some((a) => a.text === 'You’re 11 hours short of this week’s target (14 h).'))
 })
 
-test('A3 revision due, A8 never started, A4 evening, A5 on pace', () => {
+test('the brief’s example: a 10 h week with 3 h logged is 7 hours short, even for a brand-new prep', () => {
+  const d = tiny()
+  d.preps[0].createdAt = NOW.getTime() // created today
+  d.preps[0].dayGoals = [2, 1, 1, 1, 1.5, 1.5, 2] // Sun … Sat = 10 h
+  d.entries = [entry('kin', '2026-12-17', 180, 3)]
+  assert.ok(getAlerts(d, 'p', NOW).some((a) => a.text === 'You’re 7 hours short of this week’s target (10 h).'))
+})
+
+test('A3 revision due, A8 never started, A4 evening', () => {
   const d = tiny(1)
   d.chapters.push({ id: 'thermo', prepId: 'p', subjectId: 'chem', name: 'Thermodynamics', startConfidence: 2, createdAt: 0 })
-  d.entries = [entry('mole', '2026-12-12', 60, 2), entry('kin', '2026-12-16', 360, 4)]
+  d.entries = [entry('mole', '2026-12-15', 60, 2), entry('kin', '2026-12-16', 400, 4), entry('mole', '2026-12-12', 30, 2)]
+  // Mole concept's LATEST session (2 days ago) is rated 2 but is too recent for A3 (3–10 days)
+  assert.ok(!getAlerts(d, 'p', NOW).some((a) => a.rule === 'A3'))
+  d.entries = [entry('mole', '2026-12-13', 60, 2), entry('kin', '2026-12-16', 400, 4)] // no later session on Mole concept
   const texts = getAlerts(d, 'p', NOW).map((a) => a.text)
-  assert.ok(texts.includes('Revisit Mole concept (rated 2, 5 days ago).'))
-  assert.ok(texts.includes('Thermodynamics is rated Shaky and hasn’t had a session yet.'))
+  assert.ok(texts.includes('Revisit Mole concept (rated 2, 4 days ago).'))
 
-  // here A4 is crowded out by 3 more important alerts (only 3 are shown)
-  assert.ok(!getAlerts(d, 'p', EVENING).some((a) => a.rule === 'A4'))
+  // A8 on its own (A1 and A3 would otherwise fill the 3 slots)
+  const fresh = tiny(1)
+  fresh.chapters.push({ id: 'thermo', prepId: 'p', subjectId: 'chem', name: 'Thermodynamics', startConfidence: 2, createdAt: 0 })
+  fresh.entries = [entry('kin', '2026-12-16', 420, 4)]
+  assert.ok(getAlerts(fresh, 'p', NOW).some((a) => a.text === 'Thermodynamics is rated Shaky and hasn’t had a session yet.'))
+
   // after 6 PM with nothing today, and nothing more important
   const quiet = tiny(1)
-  quiet.entries = [entry('kin', '2026-12-16', 360, 4)]
+  quiet.entries = [entry('kin', '2026-12-16', 420, 4)]
   assert.ok(getAlerts(quiet, 'p', EVENING).some((a) => a.rule === 'A4'))
   assert.ok(!getAlerts(quiet, 'p', NOW).some((a) => a.rule === 'A4')) // 10 AM: too early
-
-  // on pace (7 h ≥ 7 h expected) but... goal met wins: A6
-  const onPace = tiny(2) // 14 h a week; expected 14 h too, since the prep is old
-  onPace.entries = [entry('kin', '2026-12-17', 450, 4), entry('mole', '2026-12-16', 450, 4)]
-  assert.ok(!getAlerts(onPace, 'p', NOW).some((a) => a.rule === 'A5')) // 15 h ≥ 14 h → A6 instead
-  // a new prep (created today) is only expected to have done 1 day's worth
-  onPace.preps[0].createdAt = NOW.getTime()
-  onPace.entries = [entry('kin', '2026-12-17', 150, 4)]
-  assert.ok(getAlerts(onPace, 'p', NOW).some((a) => a.text === 'On pace: 2.5 of 14 h.'))
 })
 
 test('at most 3 alerts, most important first; Overview prefixes the prep name', () => {
@@ -145,8 +162,9 @@ test('at most 3 alerts, most important first; Overview prefixes the prep name', 
   const alerts = getAlerts(sample, jee.id, NOW)
   assert.equal(alerts.length, 3)
   assert.deepEqual(alerts.map((a) => a.rule), ['A1', 'A2', 'A3'])
-  assert.match(alerts[0].text, /^Chemistry: no session in 6 days/)
-  assert.match(getAlerts(sample, null, NOW)[0].text, /^JEE prep: Chemistry/)
+  assert.equal(alerts[0].text, 'You haven’t studied Chemistry for 6 days. Time to revise it!')
+  assert.equal(alerts[1].text, 'You’re 9.5 hours short of this week’s target (22.5 h).')
+  assert.match(getAlerts(sample, null, NOW)[0].text, /^JEE prep: You haven’t studied Chemistry/)
 })
 
 test('sample data: valid entries, Chemistry weakest, Board prep meets its goal', () => {

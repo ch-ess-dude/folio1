@@ -3,17 +3,18 @@
  * the data and "now" and returns zero or more messages. getAlerts() runs
  * them all, sorts by priority and keeps the top 3.
  *
- * Priority: A0 > A1 > A9 > A2 > A3 > A8 > A4 > A7 > A6 > A5
+ * Priority: A0 > A1 > A9 > A2 > A3 > A8 > A4 > A7 > A6
  * (A9, the exam countdown, is an optional extra added after the core rules.)
  */
 import type { FolioData, Prep } from '../types.ts'
 import { CONFIDENCE_LABELS } from './confidence.ts'
 import { daysBetween, formatAgo, isInThisWeek, toDateStr, todayLocal } from './dates.ts'
-import { currentConfidence, latestEntry, toHours, weakestSubject } from './stats.ts'
+import { currentConfidence, latestEntry, weakestSubject } from './stats.ts'
+import { fmtHours, weeklyGoalHours } from './goals.ts'
 import { daysUntil } from './countdown.ts'
 
 export type AlertTone = 'warn' | 'info' | 'good'
-export type RuleId = 'A0' | 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6' | 'A7' | 'A8' | 'A9'
+export type RuleId = 'A0' | 'A1' | 'A2' | 'A3' | 'A4' | 'A6' | 'A7' | 'A8' | 'A9'
 
 export interface Alert {
   id: string // unique, used as the React key
@@ -23,23 +24,16 @@ export interface Alert {
   prepId: string | null
 }
 
-const PRIORITY: RuleId[] = ['A0', 'A1', 'A9', 'A2', 'A3', 'A8', 'A4', 'A7', 'A6', 'A5']
+const PRIORITY: RuleId[] = ['A0', 'A1', 'A9', 'A2', 'A3', 'A8', 'A4', 'A7', 'A6']
 export const MAX_ALERTS = 3
 
-/** Hours studied this week and the "pace": how many hours you should have by now. */
-export function pace(data: FolioData, prep: Prep, now: Date) {
+/** Hours studied this week (last 7 days) and the weekly target, for one prep. */
+export function weekProgress(data: FolioData, prep: Prep, now: Date) {
   const minutes = data.entries
     .filter((e) => e.prepId === prep.id && isInThisWeek(e.date, now))
     .reduce((sum, e) => sum + e.minutes, 0)
-  const weeklyGoal = prep.dailyGoalHours * 7
-  // a prep created 2 days ago is only expected to have 2 days' worth (max 7)
-  const daysElapsed = Math.min(7, daysBetween(toDateStr(new Date(prep.createdAt)), todayLocal(now)) + 1)
-  const expected = (weeklyGoal * daysElapsed) / 7
-  return { hours: minutes / 60, weeklyGoal, expected }
+  return { hours: minutes / 60, weeklyGoal: weeklyGoalHours(prep) }
 }
-
-/** Round to the nearest 5 (for "about 45 min"). */
-const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5)
 
 /* ---------- the rules (one prep each, except A4) ---------- */
 
@@ -49,7 +43,7 @@ function noData(data: FolioData, prep: Prep): Alert[] {
   return [{ id: `A0:${prep.id}`, rule: 'A0', tone: 'info', text: 'Start your first session to get insights.', prepId: prep.id }]
 }
 
-/** A1: a subject that has been studied before, but not in the last 4+ days. Date-based. */
+/** A1: a subject that has been studied before, but not for 3 days or more. Date-based. */
 function neglected(data: FolioData, prep: Prep, now: Date): Alert[] {
   const today = todayLocal(now)
   return data.subjects
@@ -57,29 +51,28 @@ function neglected(data: FolioData, prep: Prep, now: Date): Alert[] {
     .map((s) => ({ s, last: latestEntry(data.entries.filter((e) => e.subjectId === s.id)) }))
     .filter((x) => x.last)
     .map((x) => ({ ...x, days: daysBetween(x.last!.date, today) }))
-    .filter((x) => x.days >= 4)
+    .filter((x) => x.days >= 3)
     .sort((a, b) => b.days - a.days) // most neglected first
     .map(({ s, days }) => ({
       id: `A1:${s.id}`,
       rule: 'A1' as const,
       tone: 'warn' as const,
-      text: `${s.name}: no session in ${days} days. A short 25-minute review keeps it from going cold.`,
+      text: `You haven’t studied ${s.name} for ${days} days. Time to revise it!`,
       prepId: prep.id,
     }))
 }
 
-/** A2: more than 1 hour behind this week's pace. Date-based (depends on how long the prep has existed). */
+/** A2: how many hours short of this week's target, from this week's total. */
 function shortfall(data: FolioData, prep: Prep, now: Date): Alert[] {
-  const { hours, expected } = pace(data, prep, now)
-  if (hours >= expected - 1) return []
-  const behind = expected - hours
-  // spread the catch-up over the next 5 days, so the number is realistic
-  const perDay = round5((behind * 60) / 5)
+  const { hours, weeklyGoal } = weekProgress(data, prep, now)
+  const short = weeklyGoal - hours
+  if (short <= 0) return []
+  const shown = fmtHours(short)
   return [{
     id: `A2:${prep.id}`,
     rule: 'A2',
     tone: 'warn',
-    text: `You’re ${behind.toFixed(1)} h behind this week’s pace. About ${perDay} min extra a day over the next 5 days catches you up.`,
+    text: `You’re ${shown} ${shown === '1' ? 'hour' : 'hours'} short of this week’s target (${fmtHours(weeklyGoal)} h).`,
     prepId: prep.id,
   }]
 }
@@ -146,25 +139,20 @@ function lopsided(data: FolioData, prep: Prep, now: Date): Alert[] {
   return []
 }
 
-/** A6: weekly goal met. A5: on pace (but not yet met, and nothing neglected). */
-function goalAndPace(data: FolioData, prep: Prep, now: Date, hasNeglected: boolean): Alert[] {
-  const { hours, weeklyGoal, expected } = pace(data, prep, now)
-  if (hours > 0 && hours >= weeklyGoal) {
-    const weakest = weakestSubject(data, prep.id, now)
-    return [{
-      id: `A6:${prep.id}`,
-      rule: 'A6',
-      tone: 'good',
-      text: weakest
-        ? `Weekly goal met. Spend extra time on your weakest subject: ${weakest.name}.`
-        : 'Weekly goal met.',
-      prepId: prep.id,
-    }]
-  }
-  if (hours > 0 && hours >= expected && !hasNeglected) {
-    return [{ id: `A5:${prep.id}`, rule: 'A5', tone: 'good', text: `On pace: ${toHours(hours * 60)} of ${weeklyGoal} h.`, prepId: prep.id }]
-  }
-  return []
+/** A6: this week's target met. */
+function goalMet(data: FolioData, prep: Prep, now: Date): Alert[] {
+  const { hours, weeklyGoal } = weekProgress(data, prep, now)
+  if (hours === 0 || hours < weeklyGoal) return []
+  const weakest = weakestSubject(data, prep.id)
+  return [{
+    id: `A6:${prep.id}`,
+    rule: 'A6',
+    tone: 'good',
+    text: weakest
+      ? `Weekly goal met. Spend extra time on your weakest subject: ${weakest.name}.`
+      : 'Weekly goal met.',
+    prepId: prep.id,
+  }]
 }
 
 /** A9: the exam is 30 days away or less. Points at the chapters still rated 1–2. Date-based. */
@@ -190,15 +178,14 @@ function examSoon(data: FolioData, prep: Prep, now: Date): Alert[] {
 function prepAlerts(data: FolioData, prep: Prep, now: Date): Alert[] {
   const a0 = noData(data, prep)
   if (a0.length) return [...a0, ...examSoon(data, prep, now), ...neverStarted(data, prep, now)] // the rest need sessions
-  const a1 = neglected(data, prep, now)
   return [
-    ...a1,
+    ...neglected(data, prep, now),
     ...examSoon(data, prep, now),
     ...shortfall(data, prep, now),
     ...revisionDue(data, prep, now),
     ...neverStarted(data, prep, now),
     ...lopsided(data, prep, now),
-    ...goalAndPace(data, prep, now, a1.length > 0),
+    ...goalMet(data, prep, now),
   ]
 }
 
