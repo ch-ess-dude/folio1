@@ -26,3 +26,7 @@ dist-ssr
 .vercel
 .env*
 .claude/
+
+# Private build notes (kept locally, not published)
+CLAUDE.md
+SPEC.md
