@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil, Play } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useStartSession } from '@/components/session/useStartSession'
+import { DayDetail } from '@/components/dashboard/DayDetail'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { GoalForm } from '@/components/GoalForm'
 import { DailyChart } from '@/components/dashboard/DailyChart'
 import { SubjectChart } from '@/components/dashboard/SubjectChart'
 import { ProgressRail } from '@/components/ProgressRail'
 import { dailyMinutes, subjectMinutes, toHours, weakestSubject, weekStats } from '@/lib/stats'
-import { describeGoals, fmtHours, weeklyGoalHours } from '@/lib/goals'
+import { describeGoals, fmtHours, goalForDate, weeklyGoalHours } from '@/lib/goals'
+import { formatDay } from '@/lib/dates'
 import { useFolio } from '@/state/useFolio'
 import type { Prep } from '@/types'
 
@@ -14,10 +18,17 @@ import type { Prep } from '@/types'
  * F5: a prep's week at a glance (the last 7 days including today):
  * hours vs the weekly goal (editable inline), a progress rail, sessions,
  * confidence, active days, the weakest subject and the two charts.
+ * Tapping a day on the daily chart switches the subject chart to that day
+ * and lists its sessions; tapping it again goes back to the week.
  */
 export function WeekSummary({ prep }: { prep: Prep }) {
   const { data } = useFolio()
+  const startSession = useStartSession()
   const stats = weekStats(data, prep.id)
+  const days = dailyMinutes(data.entries, prep.id)
+  // the day tapped on the chart (null = the whole week); ignored once it leaves the 7-day window
+  const [selected, setSelected] = useState<string | null>(null)
+  const day = days.some((d) => d.date === selected) ? selected : null
   const weakest = weakestSubject(data, prep.id)
   const met = stats.percent >= 100
 
@@ -53,17 +64,40 @@ export function WeekSummary({ prep }: { prep: Prep }) {
         <Stat label="Active days" value={`${stats.activeDays}/7`} />
       </dl>
 
+      {/* the weakest subject is one of the brief's four must-haves, so it gets real weight */}
       {weakest && (
-        <p className="mt-6 max-w-[60ch] text-sm">
-          <span className="text-muted-foreground">Weakest subject · </span>
-          {weakest.reason}
-        </p>
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-border pt-6">
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Weakest subject</p>
+            <p className="mt-1 font-display text-3xl font-semibold leading-tight break-words">{weakest.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Average confidence <span className="font-mono tabular-nums text-foreground">{weakest.confidence.toFixed(1)}</span>{' '}
+              across <span className="font-mono tabular-nums">{weakest.sessions}</span> {weakest.sessions === 1 ? 'session' : 'sessions'}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => startSession({ prepId: prep.id, subjectId: weakest.subjectId })}>
+            <Play aria-hidden="true" /> Revise {weakest.name}
+          </Button>
+        </div>
       )}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
-        <DailyChart days={dailyMinutes(data.entries, prep.id)} prep={prep} />
-        <SubjectChart rows={subjectMinutes(data, prep.id)} />
+        <DailyChart days={days} prep={prep} selected={day} onSelect={setSelected} />
+        <SubjectChart
+          rows={subjectMinutes(data, prep.id, undefined, day ?? undefined)}
+          caption={day ? `Hours by subject · ${formatDay(day)}` : undefined}
+          emptyText={day ? 'Nothing logged on this day.' : undefined}
+        />
       </div>
+
+      {day && (
+        <DayDetail
+          date={day}
+          entries={data.entries.filter((e) => e.prepId === prep.id && e.date === day)}
+          targetMinutes={goalForDate(prep, day) * 60}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </section>
   )
 }

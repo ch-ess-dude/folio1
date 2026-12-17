@@ -84,6 +84,7 @@ The author chose daily targets (optionally per weekday) instead of a single week
 | 7 Overview (overall dashboard across preps) | ✅ done (38 tests pass) |
 | Extras: exam countdown (+ alert A9) and revision streak | ✅ done |
 | Brief alignment (StudySprint statement): per-day targets, A1 at 3 days, A2 = hours short, weakest = lowest confidence, minutes 1–600 | ✅ done (46 tests pass) |
+| Design pass: tap a day on the charts (DayAxis + DayDetail), chart contrast ≥ 3:1, alert icons, weakest-subject block | ✅ done |
 | **8 Deploy, polish, README, video, submit** | **next** |
 
 ### Notes for Phase 8
@@ -94,4 +95,7 @@ The author chose daily targets (optionally per weekday) instead of a single week
 - The build warns that the JS bundle is over 500 kB (mostly Recharts). Harmless; lazy-loading the
   charts is optional polish.
 - `components/ProgressRail.tsx` is shared by the prep dashboard and the Overview.
+- Charts: the day labels are HTML buttons (`dashboard/DayAxis.tsx`) lined up under the bars (`PLOT_INSET`
+  must match the YAxis width 36 and right margin 4). Don't dim unselected bars: it drops them below 3:1
+  contrast; the selected bar gets an outline instead. Bars use full-opacity colours (chart-2 = 5.4:1).
 - README: list the optional extras (focus timer, exam countdown, revision streak) under B.10.

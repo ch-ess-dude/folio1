@@ -1,11 +1,13 @@
+import { CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { getAlerts, type AlertTone } from '@/lib/alerts'
 import { cn } from '@/lib/utils'
 import { useFolio } from '@/state/useFolio'
 
-const DOT: Record<AlertTone, string> = {
-  warn: 'bg-warn',
-  info: 'bg-muted-foreground',
-  good: 'bg-good',
+// a different SHAPE per tone, not just a colour, so it reads without colour vision (WCAG 1.4.1)
+const ICON: Record<AlertTone, { Icon: LucideIcon; colour: string }> = {
+  warn: { Icon: TriangleAlert, colour: 'text-warn' },
+  info: { Icon: Info, colour: 'text-muted-foreground' },
+  good: { Icon: CircleCheck, colour: 'text-good' },
 }
 const TONE_LABEL: Record<AlertTone, string> = { warn: 'Needs attention', info: 'Note', good: 'Good news' }
 
@@ -26,16 +28,19 @@ export function AlertsPanel({ prepId }: { prepId: string | null }) {
         {alerts.length === 0 && (
           <li className="py-2 text-sm text-muted-foreground">Nothing needs your attention right now.</li>
         )}
-        {alerts.map((a) => (
+        {alerts.map((a) => {
+          const { Icon, colour } = ICON[a.tone]
+          return (
           <li
             key={a.id}
             className="flex items-start gap-3 py-2.5 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
           >
-            <span aria-hidden="true" className={cn('mt-1.5 size-2 shrink-0 rounded-full', DOT[a.tone])} />
+            <Icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', colour)} />
             <span className="sr-only">{TONE_LABEL[a.tone]}: </span>
             <span className="max-w-[70ch]">{a.text}</span>
           </li>
-        ))}
+          )
+        })}
       </ul>
     </section>
   )

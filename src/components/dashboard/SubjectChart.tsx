@@ -4,22 +4,30 @@ import { toHours } from '@/lib/stats'
 
 const config = { minutes: { label: 'Minutes', color: 'var(--chart-2)' } } satisfies ChartConfig
 
-/** F5 chart 2: hours per subject this week, as horizontal bars, most first, value at the end. */
-export function SubjectChart({ rows }: { rows: { id: string; name: string; minutes: number }[] }) {
+/** F5 chart 2: hours per subject this week (or on the selected day), as horizontal bars, most first, value at the end. */
+export function SubjectChart({
+  rows,
+  caption = 'Hours by subject · this week',
+  emptyText = 'No sessions in the last 7 days.',
+}: {
+  rows: { id: string; name: string; minutes: number }[]
+  caption?: string
+  emptyText?: string
+}) {
   if (rows.length === 0) {
     return (
       <figure className="min-w-0">
-        <figcaption className="mb-4 text-sm text-muted-foreground">Hours by subject</figcaption>
-        <p className="text-sm text-muted-foreground">No sessions in the last 7 days.</p>
+        <figcaption className="mb-4 text-sm text-muted-foreground">{caption}</figcaption>
+        <p className="text-sm text-muted-foreground">{emptyText}</p>
       </figure>
     )
   }
-  const summary = 'Hours by subject this week: ' + rows.map((r) => `${r.name} ${toHours(r.minutes)} hours`).join(', ')
+  const summary = `${caption}: ` + rows.map((r) => `${r.name} ${toHours(r.minutes)} hours`).join(', ')
   const data = rows.map((r) => ({ ...r, hours: toHours(r.minutes) }))
 
   return (
     <figure aria-label={summary} className="min-w-0">
-      <figcaption className="mb-4 text-sm text-muted-foreground">Hours by subject</figcaption>
+      <figcaption className="mb-4 text-sm text-muted-foreground">{caption}</figcaption>
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height: rows.length * 44 + 8 }}>
         <BarChart data={data} layout="vertical" margin={{ top: 0, right: 48, left: 0, bottom: 0 }} barCategoryGap={10}>
           <XAxis type="number" hide domain={[0, 'dataMax']} />

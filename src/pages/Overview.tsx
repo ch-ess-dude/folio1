@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ArrowRight, PenLine, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AlertsPanel } from '@/components/AlertsPanel'
+import { DayDetail } from '@/components/dashboard/DayDetail'
 import { StackedDailyChart } from '@/components/dashboard/StackedDailyChart'
 import { HistoryList } from '@/components/history/HistoryList'
 import { LoadSampleButton } from '@/components/LoadSampleButton'
@@ -11,6 +12,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { ProgressRail } from '@/components/ProgressRail'
 import { dailyMinutes, overallStats, toHours } from '@/lib/stats'
 import { getStreak } from '@/lib/streak'
+import { goalForDate } from '@/lib/goals'
 import { useFolio } from '@/state/useFolio'
 import type { Entry } from '@/types'
 
@@ -24,6 +26,8 @@ export function Overview() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Entry>()
   const [highlightId, setHighlightId] = useState<string>()
+  // the day tapped on the chart (null = the whole week)
+  const [selected, setSelected] = useState<string | null>(null)
 
   if (data.preps.length === 0) {
     return (
@@ -45,6 +49,8 @@ export function Overview() {
   }
 
   const o = overallStats(data)
+  const days = dailyMinutes(data.entries, null)
+  const day = days.some((d) => d.date === selected) ? selected : null
   const streak = getStreak(data.entries)
   const n = data.preps.length
 
@@ -132,8 +138,18 @@ export function Overview() {
         </ul>
 
         <div className="mt-10">
-          <StackedDailyChart days={dailyMinutes(data.entries, null)} preps={o.preps} />
+          <StackedDailyChart days={days} preps={o.preps} selected={day} onSelect={setSelected} />
         </div>
+
+        {day && (
+          <DayDetail
+            date={day}
+            entries={data.entries.filter((e) => e.date === day)}
+            targetMinutes={data.preps.reduce((sum, p) => sum + goalForDate(p, day) * 60, 0)}
+            showPrep
+            onClose={() => setSelected(null)}
+          />
+        )}
       </section>
 
       <HistoryList

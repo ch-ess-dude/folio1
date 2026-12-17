@@ -44,7 +44,8 @@ export function PrepDashboard() {
         meta={<ExamCountdown prep={prep} />}
         actions={
           <>
-            <Button onClick={() => startSession({ prepId: prep.id })}>
+            {/* on phones the sticky bottom button does this, so it's shown once */}
+            <Button className="hidden lg:inline-flex" onClick={() => startSession({ prepId: prep.id })}>
               <Play aria-hidden="true" className="fill-current" /> Start session
             </Button>
             <Button variant="outline" onClick={openLog}>

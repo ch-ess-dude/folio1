@@ -165,9 +165,14 @@ export function dailyMinutes(entries: Entry[], prepId: string | null, now: Date 
   })
 }
 
-/** Minutes per subject this week, most first (for the subject chart). Subjects with 0 are left out. */
-export function subjectMinutes(data: FolioData, prepId: string, now: Date = new Date()) {
-  const week = data.entries.filter((e) => e.prepId === prepId && isInThisWeek(e.date, now))
+/**
+ * Minutes per subject, most first (for the subject chart). Subjects with 0 are left out.
+ * Covers this week, or only `onlyDate` when a day is selected on the daily chart.
+ */
+export function subjectMinutes(data: FolioData, prepId: string, now: Date = new Date(), onlyDate?: string) {
+  const week = data.entries.filter(
+    (e) => e.prepId === prepId && (onlyDate ? e.date === onlyDate : isInThisWeek(e.date, now)),
+  )
   return data.subjects
     .filter((s) => s.prepId === prepId)
     .map((s) => ({
