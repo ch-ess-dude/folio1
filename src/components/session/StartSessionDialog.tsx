@@ -9,6 +9,7 @@ import { formatAgo } from '@/lib/dates'
 import { chapterSummary } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 import { validateChapter, validateSubject } from '@/lib/validate'
+import { openCount, tasksFor } from '@/lib/tasks'
 import { useFolio } from '@/state/useFolio'
 import type { StartPick } from './useStartSession'
 
@@ -155,6 +156,7 @@ function Steps({ initial, onClose }: { initial: StartPick; onClose: () => void }
                 .sort((a, b) => a.createdAt - b.createdAt)
                 .map((c) => {
                   const s = chapterSummary(c, data.entries)
+                  const toDo = openCount(tasksFor(data, c.subjectId, c.id))
                   return (
                     <Option key={c.id} onClick={() => { setPick({ ...pick, chapterId: c.id }); setStep('target') }}>
                       <span>
@@ -162,6 +164,11 @@ function Steps({ initial, onClose }: { initial: StartPick; onClose: () => void }
                         <span className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                           <ConfidencePips value={s.confidence} />
                           <span>{s.lastDate ? `last ${formatAgo(s.lastDate)}` : 'not studied yet'}</span>
+                          {toDo > 0 && (
+                            <span className="text-foreground">
+                              <span className="font-mono tabular-nums">{toDo}</span> to do
+                            </span>
+                          )}
                         </span>
                       </span>
                     </Option>

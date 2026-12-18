@@ -5,7 +5,7 @@
 sessions, and it turns them into clear feedback, a weekly target and reminders about the subjects
 you've been neglecting.
 
-- **Live app:** _add your Vercel link here_ (no login, opens straight away)
+- **Live app:** (https://folio1-gamma.vercel.app)(no login, opens straight away)
 - **Video (2–3 min):** _add your YouTube Unlisted / Google Drive link here_
 
 > Educational demo. Everything you enter stays in your own browser. All data shown in screenshots
@@ -80,6 +80,15 @@ preps covering the last 14 days, so every chart and alert has something to show.
 - **Tap a day on the chart**: see that day's total against its target, its subjects and its sessions.
 - **Overview**: every prep together, with minutes per day stacked by prep, alerts from all preps and the
   full history.
+- **To-do list**: write down what needs doing and file it under a prep, a subject and (optionally) a
+  chapter. Tasks show up in three places:
+  - on the **To-do** page, all together under prep → subject → chapter headings, with a prep filter and
+    "Hide done";
+  - under their chapter on the prep's **Chapters** page;
+  - next to the **focus timer** when you start a session on that chapter (plus the tasks for the whole
+    subject). Tick them off as you go and they're crossed out. Anything else you write in "What did you
+    get done?" at the end of the session is added to the list as done.
+  When you pick a chapter to study, it shows how many tasks are still open on it.
 
 ---
 
@@ -147,12 +156,12 @@ Change the target and the "short of target" alert updates straight away.
 
 - **Stack:** React + TypeScript, built with Vite. Styling with Tailwind CSS and components from
   shadcn/ui (built on Radix UI). Charts with Recharts.
-- **Structure:** all the logic (dates, validation, stats, alerts, timer, streak, countdown) lives in
+- **Structure:** all the logic (dates, validation, stats, alerts, timer, streak, countdown, to-do list) lives in
   plain functions in `src/lib/` that take data in and give an answer back, with no screen code. That
   makes them easy to test and to explain. The screens in `src/pages/` and `src/components/` only display
   those answers.
-- **Tests:** 46 automated tests (Node's built-in test runner) check the dates, validation, history
-  filters, dashboard numbers, every alert rule, the timer, the streak and the countdown.
+- **Tests:** 55 automated tests (Node's built-in test runner) check the dates, validation, history
+  filters, dashboard numbers, every alert rule, the timer, the streak, the countdown and the to-do list.
 
 ### A problem I solved: dates that were a day off
 JavaScript's usual way of turning a date into text (`toISOString`) uses UTC time. India is 5 hours
@@ -167,7 +176,7 @@ You need Node.js 22.18 or newer (the tests run TypeScript files directly, which 
 ```bash
 npm install
 npm run dev      # start the app at http://localhost:5173
-npm test         # run the 46 tests
+npm test         # run the 55 tests
 npm run build    # type-check and build for production
 ```
 

@@ -16,12 +16,15 @@ export function AddItemInput({
   maxLength,
   onAdd,
   disabled,
+  autoFocus,
 }: {
   label: string
   placeholder: string
   maxLength: number
   onAdd: (name: string) => string | undefined
   disabled?: boolean
+  /** focus the box as soon as it appears (when a button just opened it) */
+  autoFocus?: boolean
 }) {
   const [value, setValue] = useState('')
   const [message, setMessage] = useState<{ text: string; error: boolean }>()
@@ -68,6 +71,7 @@ export function AddItemInput({
           placeholder={placeholder}
           autoComplete="off"
           disabled={disabled}
+          autoFocus={autoFocus}
           aria-invalid={message?.error || undefined}
           aria-describedby={message ? msgId : undefined}
           onChange={(e) => {

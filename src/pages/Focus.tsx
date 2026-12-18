@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog'
 import { TimerRing } from '@/components/session/TimerRing'
 import { WrapUp } from '@/components/session/WrapUp'
+import { SessionTasks } from '@/components/tasks/SessionTasks'
 import { elapsedMs, end, formatClock, pause, resume, ringProgress } from '@/lib/timer'
 import { cn } from '@/lib/utils'
 import { useFolio } from '@/state/useFolio'
@@ -89,7 +90,7 @@ export function Focus() {
         {session.endedAt ? (
           <WrapUp session={session} onDiscard={() => setConfirmDiscard(true)} />
         ) : (
-          <div className="grid items-center gap-10 lg:grid-cols-[auto_1fr] lg:gap-20">
+          <div className="grid items-start gap-10 lg:grid-cols-[auto_1fr] lg:gap-20">
             {/* the ring with the time inside */}
             <TimerRing progress={ringProgress(ms, session.targetMinutes)} paused={paused} className="mx-auto lg:mx-0">
               <span
@@ -143,6 +144,8 @@ export function Focus() {
                   ))}
                 </div>
               </div>
+
+              <SessionTasks session={session} chapterName={chapter?.name ?? 'this chapter'} />
 
               <p className="text-sm text-muted-foreground">
                 Started <span className="font-mono tabular-nums text-foreground">{startedLabel}</span>. The rest of

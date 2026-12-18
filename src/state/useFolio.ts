@@ -3,8 +3,8 @@
  * any component calls useFolio() to read the data and call actions.
  */
 import { createContext, useContext } from 'react'
-import type { ActiveSession, Chapter, Confidence, Entry, FolioData, Prep, Subject } from '@/types'
-import type { NewEntry, NewPrepInput } from './store'
+import type { ActiveSession, Chapter, Confidence, Entry, FolioData, Prep, Subject, Task } from '@/types'
+import type { NewEntry, NewPrepInput, NewTask } from './store'
 
 export interface FolioContextValue {
   data: FolioData
@@ -30,6 +30,11 @@ export interface FolioContextValue {
   updateEntry: (id: string, patch: Partial<NewEntry>) => void
   deleteEntry: (id: string) => Entry | undefined // returns the deleted entry, for undo
   restoreEntry: (entry: Entry) => void
+
+  addTask: (input: NewTask) => string
+  toggleTask: (id: string) => void
+  deleteTask: (id: string) => Task | undefined // for undo
+  restoreTask: (task: Task) => void
 
   setSession: (session: ActiveSession | null) => void
   replaceAll: (data: FolioData) => void // used by "Load sample data"

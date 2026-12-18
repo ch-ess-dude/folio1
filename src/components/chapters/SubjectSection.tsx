@@ -7,6 +7,9 @@ import { validateChapter, validateSubject } from '@/lib/validate'
 import { useFolio } from '@/state/useFolio'
 import type { Chapter, Subject } from '@/types'
 import { ChapterRow } from './ChapterRow'
+import { tasksFor } from '@/lib/tasks'
+import { TaskList } from '@/components/tasks/TaskList'
+import { useQuickAdd } from '@/components/tasks/QuickAddTask'
 
 export type ChapterSort = 'entered' | 'weakest'
 
@@ -38,6 +41,8 @@ export function SubjectSection({ subject, sort }: { subject: Subject; sort: Chap
     data.entries,
   )
   const hasSessions = data.entries.some((e) => e.subjectId === subject.id)
+  const subjectTasks = tasksFor(data, subject.id, null)
+  const quickAdd = useQuickAdd({ prepId: subject.prepId, subjectId: subject.id, chapterId: null }, `the whole of ${subject.name}`)
   const weekMinutes = minutesThisWeek(data.entries.filter((e) => e.subjectId === subject.id))
 
   function handleDelete() {
@@ -78,6 +83,7 @@ export function SubjectSection({ subject, sort }: { subject: Subject; sort: Chap
             {chapters.length === 1 ? 'chapter' : 'chapters'} ·{' '}
             <span className="font-mono tabular-nums text-foreground">{toHours(weekMinutes)}</span> h this week
           </span>
+          {quickAdd.button}
           {!hasSessions && (
             <button
               type="button"
@@ -90,6 +96,15 @@ export function SubjectSection({ subject, sort }: { subject: Subject; sort: Chap
           )}
         </div>
       </div>
+
+      {/* tasks for the whole subject, e.g. "Make a formula sheet" */}
+      {(subjectTasks.length > 0 || quickAdd.open) && (
+        <div className="mt-2 mb-3 max-w-[560px]">
+          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">Whole subject</p>
+          <TaskList tasks={subjectTasks} collapseDone label={`To do for the whole of ${subject.name}`} />
+          {quickAdd.input && <div className="mt-1">{quickAdd.input}</div>}
+        </div>
+      )}
 
       {chapters.length > 0 ? (
         <ul className="mt-2 divide-y divide-border border-t border-border">

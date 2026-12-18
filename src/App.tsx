@@ -9,6 +9,7 @@ import { NewPrep } from '@/pages/NewPrep'
 import { PrepDashboard } from '@/pages/PrepDashboard'
 import { PrepChapters } from '@/pages/PrepChapters'
 import { Focus } from '@/pages/Focus'
+import { Todo } from '@/pages/Todo'
 import { NotFound } from '@/pages/NotFound'
 
 /**
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Overview /> },
+      { path: 'todo', element: <Todo /> },
       { path: 'new', element: <NewPrep /> },
       { path: 'p/:prepId', element: <PrepDashboard /> },
       { path: 'p/:prepId/chapters', element: <PrepChapters /> },

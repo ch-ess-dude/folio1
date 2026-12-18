@@ -9,6 +9,8 @@ import { toDateStr, todayLocal } from '@/lib/dates'
 import { elapsedMs, reopen, wrapUpMinutes } from '@/lib/timer'
 import { cn } from '@/lib/utils'
 import { validateEntry } from '@/lib/validate'
+import { tasksForSession } from '@/lib/tasks'
+import { TaskList } from '@/components/tasks/TaskList'
 import { useFolio } from '@/state/useFolio'
 import type { ActiveSession, Confidence } from '@/types'
 
@@ -18,7 +20,7 @@ import type { ActiveSession, Confidence } from '@/types'
  * the entry with source "timer", clears the session and goes back.
  */
 export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDiscard: () => void }) {
-  const { data, getData, addEntry, setSession } = useFolio()
+  const { data, getData, addEntry, addTask, setSession } = useFolio()
   const navigate = useNavigate()
   const measured = wrapUpMinutes(elapsedMs(session, Date.now()))
 
@@ -32,6 +34,7 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
   const chapter = data.chapters.find((c) => c.id === session.chapterId)
   const subject = data.subjects.find((s) => s.id === session.subjectId)
   const tooShort = measured < 1
+  const tasks = tasksForSession(data, session)
 
   const input = () => ({
     prepId: session.prepId, subjectId: session.subjectId, chapterId: session.chapterId,
@@ -59,6 +62,13 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
       prepId: session.prepId, subjectId: session.subjectId, chapterId: session.chapterId,
       date, minutes: Number(minutes), confidence: confidence as Confidence, note: note.trim(), source: 'timer',
     })
+    // What you wrote also goes on the to-do list as done, under this chapter,
+    // unless it's just the name of a task you already ticked off.
+    const text = note.trim()
+    const alreadyTicked = tasks.some((t) => t.done && t.text.toLowerCase() === text.toLowerCase())
+    if (text && !alreadyTicked) {
+      addTask({ prepId: session.prepId, subjectId: session.subjectId, chapterId: session.chapterId, text, done: true, fromSession: true })
+    }
     setSession(null)
     toast(`Logged ${Number(minutes)} min of ${subject?.name ?? 'a subject'} · ${chapter?.name ?? 'a chapter'}.`)
     navigate(session.returnTo || '/app')
@@ -131,6 +141,13 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
         {errorText('confidence')}
       </div>
 
+      {tasks.length > 0 && (
+        <div className="grid gap-1">
+          <span className="text-sm font-medium">Tick off what you finished</span>
+          <TaskList tasks={tasks} label="Tasks for this chapter" />
+        </div>
+      )}
+
       <div className="grid gap-2">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="wrap-note">What did you get done? <span className="font-normal text-muted-foreground">(optional)</span></Label>
@@ -146,6 +163,9 @@ export function WrapUp({ session, onDiscard }: { session: ActiveSession; onDisca
           {...errAttrs('note')}
         />
         {errorText('note')}
+        {!errors.note && (
+          <p className="text-xs text-muted-foreground">Anything else you got done. It’s added to your to-do list as done.</p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 pt-2">

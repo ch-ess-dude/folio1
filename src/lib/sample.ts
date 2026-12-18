@@ -10,7 +10,7 @@
  * - Board prep: exactly meets its weekly goal (A6), and its exam is 12 days
  *   away (A9, the optional exam countdown).
  */
-import type { Chapter, Confidence, Entry, FolioData, Prep, Subject } from '../types.ts'
+import type { Chapter, Confidence, Entry, FolioData, Prep, Subject, Task } from '../types.ts'
 import { addDays, todayLocal } from './dates.ts'
 import { makeId } from './ids.ts'
 
@@ -25,6 +25,8 @@ interface PrepPlan {
   subjects: Record<string, [chapter: string, startConfidence: Confidence | null][]>
   /** [days ago, subject, chapter, minutes, confidence, note] */
   sessions: [number, string, string, number, Confidence, string][]
+  /** to-do list: [subject, chapter (null = whole subject), text, done N days ago (null = still to do)] */
+  tasks?: [string, string | null, string, number | null][]
 }
 
 const PLANS: PrepPlan[] = [
@@ -65,6 +67,16 @@ const PLANS: PrepPlan[] = [
       [1, 'Physics', 'Kinematics', 30, 5, 'Quick revision'],
       [0, 'Mathematics', 'Integration', 50, 4, 'Definite integrals'],
     ],
+    tasks: [
+      ['Chemistry', 'Electrochemistry', 'Redo the Nernst equation examples', null],
+      ['Chemistry', 'Electrochemistry', 'Solve 15 past-paper questions', null],
+      ['Chemistry', 'Thermodynamics', 'Read the first section of the chapter', null],
+      ['Chemistry', null, 'Make a formula sheet for physical chemistry', null],
+      ['Physics', 'Rotational motion', 'Practise moment of inertia problems', null],
+      ['Physics', 'Rotational motion', 'Watch the rolling-motion lecture', 2],
+      ['Mathematics', 'Integration', 'Finish exercise 7.2', null],
+      ['Mathematics', 'Integration', 'Integration by parts drill', 3],
+    ],
   },
   {
     name: 'Board prep',
@@ -84,13 +96,19 @@ const PLANS: PrepPlan[] = [
       [1, 'English', 'Grammar and writing', 90, 4, 'Letter writing'],
       [0, 'Computer Science', 'SQL', 60, 4, ''],
     ],
+    tasks: [
+      ['English', 'Poetry', 'Learn the themes of the first three poems', null],
+      ['English', 'Poetry', 'Write one practice answer', null],
+      ['Computer Science', 'SQL', 'Practise GROUP BY queries', null],
+      ['Computer Science', 'Data structures', 'Code a queue from scratch', 2],
+    ],
   },
 ]
 
 export function buildSampleData(now: Date = new Date()): FolioData {
   const today = todayLocal(now)
   const t = now.getTime()
-  const data: FolioData = { version: 2, preps: [], subjects: [], chapters: [], entries: [] }
+  const data: FolioData = { version: 2, preps: [], subjects: [], chapters: [], entries: [], tasks: [] }
   let tick = 0
 
   for (const plan of PLANS) {
@@ -136,6 +154,23 @@ export function buildSampleData(now: Date = new Date()): FolioData {
         updatedAt: createdAt,
       }
       data.entries.push(entry)
+    })
+
+    plan.tasks?.forEach(([subjectName, chapterName, text, doneDaysAgo], i) => {
+      const subject = data.subjects.find((x) => x.prepId === prep.id && x.name === subjectName)!
+      const chapter = chapterName ? chapterIds.get(`${subjectName}/${chapterName}`)! : null
+      const createdAt = t - 5 * DAY_MS + i * 60_000 // written down 5 days ago, in this order
+      const task: Task = {
+        id: makeId('t'),
+        prepId: prep.id,
+        subjectId: subject.id,
+        chapterId: chapter?.id ?? null,
+        text,
+        done: doneDaysAgo !== null,
+        doneAt: doneDaysAgo === null ? null : t - doneDaysAgo * DAY_MS,
+        createdAt,
+      }
+      data.tasks!.push(task)
     })
   }
   return data

@@ -9,6 +9,9 @@ import { InlineEditName } from '@/components/InlineEditName'
 import { formatAgo } from '@/lib/dates'
 import { chapterSummary, formatDuration } from '@/lib/stats'
 import { validateChapter } from '@/lib/validate'
+import { tasksFor } from '@/lib/tasks'
+import { TaskList } from '@/components/tasks/TaskList'
+import { useQuickAdd } from '@/components/tasks/QuickAddTask'
 import { useFolio } from '@/state/useFolio'
 import type { Chapter } from '@/types'
 
@@ -25,6 +28,8 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
   const [rating, setRating] = useState(false)
   const s = chapterSummary(chapter, data.entries)
   const studied = s.sessions > 0
+  const tasks = tasksFor(data, chapter.subjectId, chapter.id)
+  const quickAdd = useQuickAdd({ prepId: chapter.prepId, subjectId: chapter.subjectId, chapterId: chapter.id }, chapter.name)
 
   function handleDelete() {
     const removed = deleteChapter(chapter.id)
@@ -36,7 +41,8 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
   }
 
   return (
-    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 py-1.5 sm:grid-cols-[1fr_9rem_9rem_5.5rem]">
+    <li className="py-1.5">
+    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 sm:grid-cols-[1fr_9rem_9rem_8.25rem]">
       <div className="col-span-3 min-w-0 sm:col-span-1">
         <InlineEditName
           value={chapter.name}
@@ -92,6 +98,7 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
       </p>
 
       <div className="flex justify-end">
+        {quickAdd.button}
         <button
           type="button"
           onClick={() => startSession({ prepId: chapter.prepId, subjectId: chapter.subjectId, chapterId: chapter.id })}
@@ -113,6 +120,15 @@ export function ChapterRow({ chapter }: { chapter: Chapter }) {
           <span className="size-11" aria-hidden="true" />
         )}
       </div>
+    </div>
+
+      {/* this chapter's to-do list (also on the To-do page and next to the focus timer) */}
+      {(tasks.length > 0 || quickAdd.open) && (
+        <div className="mb-2 max-w-[560px] pl-4 sm:pl-5 border-l border-border ml-1">
+          <TaskList tasks={tasks} collapseDone label={`To do for ${chapter.name}`} />
+          {quickAdd.input && <div className="mt-1">{quickAdd.input}</div>}
+        </div>
+      )}
     </li>
   )
 }

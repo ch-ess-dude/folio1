@@ -60,6 +60,23 @@ export interface ActiveSession {
   endedAt?: number | null // set when "End session" is pressed: the clock stops, wrap-up shows
 }
 
+/**
+ * A to-do item, filed under a prep and subject, and optionally a chapter
+ * (chapterId null = about the whole subject, e.g. "Make a formula sheet").
+ */
+export interface Task {
+  id: string // "t_…"
+  prepId: string
+  subjectId: string
+  chapterId: string | null
+  text: string // 1–120 characters
+  done: boolean
+  doneAt: number | null // when it was ticked off
+  /** true when it came from "What did you get done?" at the end of a focus session */
+  fromSession?: boolean
+  createdAt: number
+}
+
 /** Everything saved under one localStorage key. */
 export interface FolioData {
   version: 2
@@ -67,6 +84,8 @@ export interface FolioData {
   subjects: Subject[]
   chapters: Chapter[]
   entries: Entry[]
+  /** Added after the first release, so older saved data may not have it: read it with allTasks(). */
+  tasks?: Task[]
 }
 
 /** What every validate…() function returns. */

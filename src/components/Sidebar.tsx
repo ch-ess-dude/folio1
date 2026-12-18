@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useStartSession } from './session/useStartSession'
 import { cn } from '@/lib/utils'
 import { minutesThisWeek, toHours } from '@/lib/stats'
+import { liveTasks, openCount } from '@/lib/tasks'
 import { useFolio } from '@/state/useFolio'
 import { StorageInfo } from './StorageInfo'
 import { ClearAllDialog } from './ClearAllDialog'
@@ -20,6 +21,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { data } = useFolio()
   const { prepId } = useParams()
   const startSession = useStartSession()
+  const openTasks = openCount(liveTasks(data))
 
   // A nav link: a small amber dot marks where you are (no coloured side stripes).
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -54,6 +56,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <>
               {dot(isActive)}
               Overview
+            </>
+          )}
+        </NavLink>
+        <NavLink to="/app/todo" onClick={onNavigate} className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {dot(isActive)}
+              <span className="flex-1">To-do</span>
+              {openTasks > 0 && (
+                <span className="font-mono text-xs tabular-nums text-muted-foreground" aria-label={`${openTasks} to do`}>
+                  {openTasks}
+                </span>
+              )}
             </>
           )}
         </NavLink>

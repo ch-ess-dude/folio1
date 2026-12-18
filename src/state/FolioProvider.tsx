@@ -104,6 +104,19 @@ export function FolioProvider({ children }: { children: ReactNode }) {
       },
       restoreEntry: (entry) => commit(store.restoreEntry(d(), entry)),
 
+      addTask: (input) => {
+        const r = store.addTask(d(), input)
+        commit(r.data)
+        return r.id
+      },
+      toggleTask: (id) => commit(store.toggleTask(d(), id)),
+      deleteTask: (id) => {
+        const removed = (d().tasks ?? []).find((t) => t.id === id)
+        commit(store.deleteTask(d(), id))
+        return removed
+      },
+      restoreTask: (task) => commit(store.restoreTask(d(), task)),
+
       setSession: (next) => {
         saveSession(next)
         setSessionState(next)

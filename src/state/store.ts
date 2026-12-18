@@ -6,7 +6,7 @@
  * Validation happens before these are called (lib/validate.ts). These
  * functions only tidy names (cleanName) and build the records.
  */
-import type { Chapter, Confidence, Entry, FolioData, Prep, Subject } from '../types.ts'
+import type { Chapter, Confidence, Entry, FolioData, Prep, Subject, Task } from '../types.ts'
 import { makeId } from '../lib/ids.ts'
 import { cleanName } from '../lib/validate.ts'
 
@@ -74,6 +74,7 @@ export function deletePrep(data: FolioData, id: string): FolioData {
     subjects: data.subjects.filter((s) => s.prepId !== id),
     chapters: data.chapters.filter((c) => c.prepId !== id),
     entries: data.entries.filter((e) => e.prepId !== id),
+    tasks: (data.tasks ?? []).filter((t) => t.prepId !== id),
   }
 }
 
@@ -169,4 +170,46 @@ export function deleteEntry(data: FolioData, id: string): FolioData {
 export function restoreEntry(data: FolioData, entry: Entry): FolioData {
   if (data.entries.some((e) => e.id === entry.id)) return data
   return { ...data, entries: [...data.entries, entry] }
+}
+
+/* ---------- Tasks (to-do list) ---------- */
+
+export type NewTask = Pick<Task, 'prepId' | 'subjectId' | 'chapterId' | 'text'> & {
+  done?: boolean
+  fromSession?: boolean
+}
+
+export function addTask(data: FolioData, input: NewTask, now = Date.now()): { data: FolioData; id: string } {
+  const task: Task = {
+    id: makeId('t'),
+    prepId: input.prepId,
+    subjectId: input.subjectId,
+    chapterId: input.chapterId,
+    text: cleanName(input.text),
+    done: input.done ?? false,
+    doneAt: input.done ? now : null,
+    ...(input.fromSession ? { fromSession: true } : {}),
+    createdAt: now,
+  }
+  return { id: task.id, data: { ...data, tasks: [...(data.tasks ?? []), task] } }
+}
+
+/** Tick a task off, or un-tick it. */
+export function toggleTask(data: FolioData, id: string, now = Date.now()): FolioData {
+  return {
+    ...data,
+    tasks: (data.tasks ?? []).map((t) =>
+      t.id === id ? { ...t, done: !t.done, doneAt: t.done ? null : now } : t,
+    ),
+  }
+}
+
+export function deleteTask(data: FolioData, id: string): FolioData {
+  return { ...data, tasks: (data.tasks ?? []).filter((t) => t.id !== id) }
+}
+
+/** Undo for deleteTask. */
+export function restoreTask(data: FolioData, task: Task): FolioData {
+  if ((data.tasks ?? []).some((t) => t.id === task.id)) return data
+  return { ...data, tasks: [...(data.tasks ?? []), task] }
 }
